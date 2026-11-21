@@ -15,7 +15,7 @@ export const SEOContent: React.FC = () => {
       <div className="flex justify-center mb-4">
         <button
           onClick={() => setIsExpanded((prev) => !prev)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--sub-alt-color)]/50 border border-[var(--sub-color)]/20 text-xs text-[var(--sub-color)] hover:text-[var(--text-color)] hover:border-[var(--main-color)]/30 transition-all"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--surface)] border border-[var(--line)] text-xs text-[var(--sub-color)] hover:text-[var(--text-color)] hover:border-[var(--main-color)]/30 transition-all"
           aria-expanded={isExpanded}
         >
           <BookOpen className="w-3.5 h-3.5 text-[var(--main-color)]" />
@@ -30,7 +30,7 @@ export const SEOContent: React.FC = () => {
           isExpanded ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0 pointer-events-none'
         }`}
       >
-        <div className="p-6 rounded-3xl bg-[var(--sub-alt-color)]/30 border border-[var(--sub-color)]/15 space-y-6">
+        <div className="p-6 rounded-3xl bg-[var(--surface)] border border-[var(--line)] space-y-6">
           {/* Main H1 & Intro */}
           <div>
             <h1 className="text-base font-bold text-[var(--text-color)] mb-2 flex items-center gap-2">
@@ -50,7 +50,7 @@ export const SEOContent: React.FC = () => {
 
           {/* Grid of Key Features */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-[var(--bg-color)]/60 border border-[var(--sub-color)]/10">
+            <div className="p-4 rounded-2xl bg-[var(--bg-color)]/60 border border-[var(--line)]">
               <h2 className="text-sm font-bold text-[var(--text-color)] mb-1 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-[var(--main-color)]" />
                 Minimalist Distraction-Free Flow
@@ -62,7 +62,7 @@ export const SEOContent: React.FC = () => {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[var(--bg-color)]/60 border border-[var(--sub-color)]/10">
+            <div className="p-4 rounded-2xl bg-[var(--bg-color)]/60 border border-[var(--line)]">
               <h2 className="text-sm font-bold text-[var(--text-color)] mb-1 flex items-center gap-1.5">
                 <Award className="w-3.5 h-3.5 text-[var(--main-color)]" />
                 Authentic Mechanical Switch Audio
@@ -85,7 +85,7 @@ export const SEOContent: React.FC = () => {
               Standard typing tests define a single &quot;word&quot; as 5 keystrokes (including spaces
               and punctuation). The official mathematical formula used by GokType is:
             </p>
-            <div className="my-2 p-3 rounded-xl bg-[var(--bg-color)] border border-[var(--sub-color)]/20 font-mono text-[11px] text-[var(--main-color)]">
+            <div className="my-2 p-3 rounded-xl bg-[var(--bg-color)] border border-[var(--line)] font-mono text-[11px] text-[var(--main-color)]">
               WPM = (All Correct Characters ÷ 5) ÷ (Time Elapsed in Seconds ÷ 60)
             </div>
             <p className="text-[11px]">

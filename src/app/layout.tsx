@@ -1,21 +1,25 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import './globals.css';
+import { getThemeBootScript } from '@/lib/constants/themes';
+import { SETTINGS_KEY } from '@/lib/storage/localStorage';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+const display = Space_Grotesk({
+  variable: '--font-display-face',
   subsets: ['latin'],
+  display: 'swap',
 });
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
+const mono = JetBrains_Mono({
+  variable: '--font-mono-face',
   subsets: ['latin'],
+  display: 'swap',
 });
 
 const siteUrl = 'https://typing.gokgok.in';
 
 export const viewport: Viewport = {
-  themeColor: '#141419',
+  themeColor: '#0b0c10',
   colorScheme: 'dark',
   width: 'device-width',
   initialScale: 1,
@@ -150,9 +154,11 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${display.variable} ${mono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: getThemeBootScript(SETTINGS_KEY) }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdWebapp) }}
@@ -162,7 +168,8 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdFaq) }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[var(--bg-color)] text-[var(--text-color)] selection:bg-[var(--main-color)] selection:text-[var(--bg-color)]">
+      <body className="min-h-full flex flex-col bg-[var(--bg-color)] text-[var(--text-color)]">
+        <div className="ambient" aria-hidden="true" />
         {children}
       </body>
     </html>

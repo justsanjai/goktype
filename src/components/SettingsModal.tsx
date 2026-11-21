@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
-import { X, Volume2, Palette, Terminal, Sliders } from 'lucide-react';
-import { CaretStyle, SoundPack, ThemeId, UserSettings } from '@/types';
+import { Check, Palette, Sliders, TextCursor, Volume2 } from 'lucide-react';
+import { CaretStyle, SoundPack, UserSettings } from '@/types';
 import { THEMES } from '@/lib/constants/themes';
 import { soundPlayer } from '@/lib/sound/soundPlayer';
+import { Modal } from './ui/Modal';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -13,132 +14,134 @@ interface SettingsModalProps {
   onUpdateSettings: (updater: (prev: UserSettings) => UserSettings) => void;
 }
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({
-  isOpen,
-  onClose,
-  settings,
-  onUpdateSettings,
-}) => {
-  if (!isOpen) return null;
+const SOUND_PACKS: { id: SoundPack; label: string; hint: string }[] = [
+  { id: 'typewriter', label: 'Typewriter', hint: 'vintage strike' },
+  { id: 'thock', label: 'Thock', hint: 'holy panda' },
+  { id: 'mechanical', label: 'Clicky', hint: 'mx blue' },
+  { id: 'tactile', label: 'Tactile', hint: 'mx brown' },
+  { id: 'pop', label: 'Pop', hint: 'bubble' },
+  { id: 'beep', label: 'Synth', hint: '8-bit' },
+  { id: 'off', label: 'Off', hint: 'silent' },
+];
 
-  const testSound = (pack: SoundPack) => {
-    soundPlayer.playKey(pack, settings.soundVolume, false);
+const CARETS: { id: CaretStyle; preview: React.ReactNode }[] = [
+  { id: 'line', preview: <span className="inline-block w-[3px] h-4 rounded-full bg-[var(--caret-color)]" /> },
+  { id: 'block', preview: <span className="inline-block w-2.5 h-4 rounded-[3px] bg-[var(--caret-color)]/35" /> },
+  { id: 'underline', preview: <span className="inline-block w-2.5 h-4 border-b-[3px] border-[var(--caret-color)]" /> },
+  { id: 'box', preview: <span className="inline-block w-2.5 h-4 rounded-[3px] border-2 border-[var(--caret-color)]" /> },
+  { id: 'off', preview: <span className="inline-block w-2.5 h-4 opacity-30">—</span> },
+];
+
+const Section: React.FC<{ icon: React.ReactNode; title: string; children: React.ReactNode }> = ({
+  icon,
+  title,
+  children,
+}) => (
+  <section className="flex flex-col gap-3 py-5 border-t border-[var(--line)] first:border-t-0 first:pt-1">
+    <h3 className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--sub-color)]">
+      <span className="text-[var(--main-color)]">{icon}</span>
+      {title}
+    </h3>
+    {children}
+  </section>
+);
+
+export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, settings, onUpdateSettings }) => {
+  const testSound = (pack: SoundPack, volume = settings.soundVolume) => {
+    soundPlayer.playKey(pack, volume, false);
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
-      <div className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto bg-[var(--bg-color)] border border-[var(--sub-color)]/30 rounded-3xl p-6 shadow-2xl flex flex-col gap-6 text-[var(--text-color)] font-mono">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--sub-color)]/20 pb-4">
-          <div className="flex items-center gap-2">
-            <Sliders className="w-5 h-5 text-[var(--main-color)]" />
-            <h2 className="text-xl font-bold tracking-tight">Settings & Customization</h2>
-          </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Settings"
+      subtitle="Make goktype feel like your keyboard"
+      icon={<Sliders className="w-5 h-5" />}
+      footer={
+        <>
+          <span className="font-mono text-[11px] text-[var(--sub-color)]">
+            Saved automatically · <span className="kbd">esc</span> to close
+          </span>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl hover:bg-[var(--sub-alt-color)] text-[var(--sub-color)] hover:text-[var(--text-color)] transition-colors"
+            className="rounded-xl bg-[var(--main-color)] px-5 py-2 text-sm font-semibold text-[var(--bg-color)] transition-all duration-200 hover:brightness-110 active:scale-95"
           >
-            <X className="w-5 h-5" />
+            Done
           </button>
+        </>
+      }
+    >
+      <Section icon={<Palette className="w-3.5 h-3.5" />} title="Theme">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {THEMES.map((t) => {
+            const selected = settings.theme === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => onUpdateSettings((prev) => ({ ...prev, theme: t.id }))}
+                className={`group relative overflow-hidden rounded-2xl border p-3 text-left transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 ${
+                  selected ? 'border-[var(--main-color)] ring-2 ring-[var(--main-color)]/25' : 'border-[var(--line)] hover:border-[var(--line-strong)]'
+                }`}
+                style={{ backgroundColor: t.bg }}
+              >
+                <div className="flex items-center justify-between mb-2.5">
+                  <span className="font-mono text-[13px] font-semibold" style={{ color: t.textColor }}>
+                    <span style={{ color: t.mainColor }}>a</span>
+                    <span>bc</span>
+                    <span style={{ color: t.subColor }}>def</span>
+                  </span>
+                  <span
+                    className={`grid place-items-center w-5 h-5 rounded-full transition-all duration-300 ${
+                      selected ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
+                    }`}
+                    style={{ backgroundColor: t.mainColor, color: t.bg }}
+                  >
+                    <Check className="w-3 h-3" strokeWidth={3} />
+                  </span>
+                </div>
+                <span className="block truncate text-[11px] font-medium" style={{ color: t.subColor }}>
+                  {t.name}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </Section>
+
+      <Section icon={<Volume2 className="w-3.5 h-3.5" />} title="Sound">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {SOUND_PACKS.map((s) => {
+            const selected = settings.soundPack === s.id;
+            return (
+              <button
+                key={s.id}
+                onClick={() => {
+                  onUpdateSettings((prev) => ({ ...prev, soundPack: s.id }));
+                  if (s.id !== 'off') testSound(s.id);
+                }}
+                className={`flex flex-col items-start rounded-2xl border px-3.5 py-2.5 text-left transition-all duration-200 active:scale-[0.97] ${
+                  selected
+                    ? 'border-[var(--main-color)]/50 bg-[var(--main-soft)] text-[var(--main-color)]'
+                    : 'border-[var(--line)] bg-[var(--surface)] text-[var(--text-color)] hover:border-[var(--line-strong)]'
+                }`}
+              >
+                <span className="text-sm font-semibold">{s.label}</span>
+                <span className="font-mono text-[10px] text-[var(--sub-color)]">{s.hint}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Theme Picker */}
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--sub-color)] uppercase tracking-wider">
-            <Palette className="w-4 h-4 text-[var(--main-color)]" />
-            <span>Theme Selection</span>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            {THEMES.map((t) => {
-              const isSelected = settings.theme === t.id;
-              return (
-                <button
-                  key={t.id}
-                  onClick={() => onUpdateSettings((prev) => ({ ...prev, theme: t.id }))}
-                  className={`flex flex-col p-3 rounded-xl border text-left transition-all ${
-                    isSelected
-                      ? 'border-[var(--main-color)] ring-2 ring-[var(--main-color)]/30 bg-[var(--sub-alt-color)] shadow-md'
-                      : 'border-[var(--sub-color)]/20 bg-[var(--sub-alt-color)]/40 hover:border-[var(--sub-color)]/40'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold truncate">{t.name}</span>
-                    {isSelected && (
-                      <span className="w-2 h-2 rounded-full bg-[var(--main-color)] animate-ping" />
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className="w-4 h-4 rounded-full border border-black/20 shadow-sm"
-                      style={{ backgroundColor: t.bg }}
-                      title="Background"
-                    />
-                    <span
-                      className="w-4 h-4 rounded-full border border-black/20 shadow-sm"
-                      style={{ backgroundColor: t.mainColor }}
-                      title="Main Accent"
-                    />
-                    <span
-                      className="w-4 h-4 rounded-full border border-black/20 shadow-sm"
-                      style={{ backgroundColor: t.textColor }}
-                      title="Text Color"
-                    />
-                    <span
-                      className="w-4 h-4 rounded-full border border-black/20 shadow-sm"
-                      style={{ backgroundColor: t.errorColor }}
-                      title="Error Color"
-                    />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Sound Effects */}
-        <div className="flex flex-col gap-3 border-t border-[var(--sub-color)]/20 pt-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--sub-color)] uppercase tracking-wider">
-            <Volume2 className="w-4 h-4 text-[var(--main-color)]" />
-            <span>Typing Sound Effects</span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {(
-              [
-                { id: 'thock', label: 'Holy Panda (Thock)' },
-                { id: 'mechanical', label: 'Cherry MX Blue' },
-                { id: 'tactile', label: 'Cherry MX Brown' },
-                { id: 'typewriter', label: 'Vintage Typewriter' },
-                { id: 'pop', label: 'Bubble Pop' },
-                { id: 'beep', label: '8-Bit Synth' },
-                { id: 'off', label: 'Muted / Off' },
-              ] as { id: SoundPack; label: string }[]
-            ).map((s) => {
-              const isSelected = settings.soundPack === s.id;
-              return (
-                <button
-                  key={s.id}
-                  onClick={() => {
-                    onUpdateSettings((prev) => ({ ...prev, soundPack: s.id }));
-                    if (s.id !== 'off') testSound(s.id);
-                  }}
-                  className={`px-3 py-2.5 rounded-xl border text-xs font-semibold text-center transition-all ${
-                    isSelected
-                      ? 'bg-[var(--main-color)] text-[var(--bg-color)] border-transparent font-bold shadow-md'
-                      : 'bg-[var(--sub-alt-color)] text-[var(--text-color)] border-[var(--sub-color)]/20 hover:border-[var(--main-color)]/40'
-                  }`}
-                >
-                  {s.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Volume Slider */}
-          {settings.soundPack !== 'off' && (
-            <div className="flex items-center gap-4 bg-[var(--sub-alt-color)]/50 p-3 rounded-xl border border-[var(--sub-color)]/20 mt-1">
-              <span className="text-xs text-[var(--sub-color)] whitespace-nowrap">
-                Volume: {Math.round(settings.soundVolume * 100)}%
+        <div
+          className={`grid transition-all duration-300 ease-[var(--ease-out)] ${
+            settings.soundPack !== 'off' ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="mt-1 flex items-center gap-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
+              <span className="font-mono text-xs text-[var(--sub-color)] w-24 shrink-0">
+                volume <span className="text-[var(--text-color)] tabular-nums">{Math.round(settings.soundVolume * 100)}%</span>
               </span>
               <input
                 type="range"
@@ -146,54 +149,43 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 max="1"
                 step="0.05"
                 value={settings.soundVolume}
+                aria-label="Volume"
+                style={{ ['--fill' as string]: `${((settings.soundVolume - 0.1) / 0.9) * 100}%` }}
                 onChange={(e) => {
                   const val = parseFloat(e.target.value);
                   onUpdateSettings((prev) => ({ ...prev, soundVolume: val }));
-                  testSound(settings.soundPack);
+                  testSound(settings.soundPack, val);
                 }}
-                className="w-full accent-[var(--main-color)] cursor-pointer"
+                className="w-full"
               />
             </div>
-          )}
-        </div>
-
-        {/* Caret Style & Appearance */}
-        <div className="flex flex-col gap-3 border-t border-[var(--sub-color)]/20 pt-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--sub-color)] uppercase tracking-wider">
-            <Terminal className="w-4 h-4 text-[var(--main-color)]" />
-            <span>Caret Style</span>
-          </div>
-
-          <div className="grid grid-cols-4 gap-2">
-            {(['line', 'block', 'underline', 'box'] as CaretStyle[]).map((c) => {
-              const isSelected = settings.caretStyle === c;
-              return (
-                <button
-                  key={c}
-                  onClick={() => onUpdateSettings((prev) => ({ ...prev, caretStyle: c }))}
-                  className={`px-3 py-2 rounded-xl border text-xs capitalize transition-all ${
-                    isSelected
-                      ? 'bg-[var(--main-color)] text-[var(--bg-color)] border-transparent font-bold'
-                      : 'bg-[var(--sub-alt-color)] text-[var(--text-color)] border-[var(--sub-color)]/20'
-                  }`}
-                >
-                  {c}
-                </button>
-              );
-            })}
           </div>
         </div>
+      </Section>
 
-        {/* Footer */}
-        <div className="border-t border-[var(--sub-color)]/20 pt-4 flex justify-end">
-          <button
-            onClick={onClose}
-            className="px-6 py-2.5 rounded-xl bg-[var(--main-color)] text-[var(--bg-color)] font-bold text-xs uppercase tracking-wider shadow-lg hover:opacity-90 transition-opacity"
-          >
-            Done
-          </button>
+      <Section icon={<TextCursor className="w-3.5 h-3.5" />} title="Caret">
+        <div className="grid grid-cols-5 gap-2">
+          {CARETS.map((c) => {
+            const selected = settings.caretStyle === c.id;
+            return (
+              <button
+                key={c.id}
+                onClick={() => onUpdateSettings((prev) => ({ ...prev, caretStyle: c.id }))}
+                className={`flex flex-col items-center gap-2 rounded-2xl border py-3 text-xs transition-all duration-200 active:scale-[0.97] ${
+                  selected
+                    ? 'border-[var(--main-color)]/50 bg-[var(--main-soft)] text-[var(--main-color)]'
+                    : 'border-[var(--line)] bg-[var(--surface)] text-[var(--sub-color)] hover:text-[var(--text-color)] hover:border-[var(--line-strong)]'
+                }`}
+              >
+                <span className="flex items-center h-5 font-mono text-[var(--text-color)]">
+                  g{c.preview}
+                </span>
+                {c.id}
+              </button>
+            );
+          })}
         </div>
-      </div>
-    </div>
+      </Section>
+    </Modal>
   );
 };

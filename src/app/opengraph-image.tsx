@@ -19,38 +19,20 @@ export default async function Image() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#141419',
+          backgroundColor: '#0b0c10',
           backgroundImage:
-            'radial-gradient(circle at 50% 30%, rgba(245, 176, 65, 0.15) 0%, transparent 60%)',
+            'radial-gradient(circle at 50% 25%, rgba(255, 176, 32, 0.18) 0%, transparent 65%)',
           fontFamily: 'monospace',
-          color: '#e8e8ea',
+          color: '#eceef2',
           position: 'relative',
         }}
       >
-        {/* Crown Badge */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 80,
-            height: 80,
-            borderRadius: 24,
-            backgroundColor: '#ffffff',
-            boxShadow: '0 0 40px rgba(255, 255, 255, 0.2)',
-            marginBottom: 28,
-          }}
-        >
-          <svg
-            width="44"
-            height="44"
-            viewBox="0 0 24 24"
-            fill="#0c0c0e"
-            stroke="#0c0c0e"
-            strokeWidth="2"
-          >
-            <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.735H5.81a1 1 0 0 1-.957-.735L2.02 6.02a.5.5 0 0 1 .798-.52l4.277 3.664a1 1 0 0 0 1.516-.294z" />
-            <path d="M5 21h14" />
+        <div style={{ display: 'flex', marginBottom: 28, filter: 'drop-shadow(0 12px 40px rgba(255,176,32,0.35))' }}>
+          <svg width="104" height="104" viewBox="0 0 40 40">
+            <rect x="2" y="4" width="36" height="34" rx="10" fill="#8a5a0c" />
+            <rect x="2" y="2" width="36" height="32" rx="10" fill="#ffb020" />
+            <path d="M22.5 13.5h-5a4.5 4.5 0 0 0 0 9h5v-9Zm0 9v1.5a4 4 0 0 1-4 4h-3" fill="none" stroke="#0b0c10" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+            <rect x="26.5" y="11" width="3" height="14" rx="1.5" fill="#0b0c10" />
           </svg>
         </div>
 
@@ -58,27 +40,30 @@ export default async function Image() {
         <div
           style={{
             display: 'flex',
-            fontSize: 72,
+            fontSize: 76,
             fontWeight: 900,
             letterSpacing: '-0.04em',
             marginBottom: 16,
+            alignItems: 'baseline',
           }}
         >
-          gok<span style={{ color: '#71717a' }}>type</span>
+          <span>gok</span>
+          <span style={{ color: '#ffb020', marginLeft: 4 }}>type</span>
+
         </div>
 
         {/* Tagline */}
         <div
           style={{
             fontSize: 26,
-            color: '#71717a',
+            color: '#94a3b8',
             textAlign: 'center',
-            maxWidth: 820,
+            maxWidth: 860,
             lineHeight: 1.4,
             marginBottom: 36,
           }}
         >
-          Minimalist Speed Typing Test · Mechanical Switch Sounds · Monochrome Elegance
+          Type with intent. A calm, fast typing test with live analytics and real keyboard sounds.
         </div>
 
         {/* Feature Pills */}
@@ -91,11 +76,11 @@ export default async function Image() {
         >
           <div
             style={{
-              padding: '10px 22px',
+              padding: '10px 24px',
               borderRadius: 999,
-              backgroundColor: '#18181b',
-              border: '1px solid rgba(255, 255, 255, 0.3)',
-              color: '#ffffff',
+              backgroundColor: '#14161c',
+              border: '1px solid rgba(255, 176, 32, 0.4)',
+              color: '#ffb020',
               fontSize: 18,
               fontWeight: 700,
             }}
@@ -104,23 +89,23 @@ export default async function Image() {
           </div>
           <div
             style={{
-              padding: '10px 22px',
+              padding: '10px 24px',
               borderRadius: 999,
-              backgroundColor: '#1d1e25',
-              border: '1px solid rgba(99, 101, 115, 0.3)',
-              color: '#e8e8ea',
+              backgroundColor: '#14161c',
+              border: '1px solid rgba(148, 163, 184, 0.25)',
+              color: '#eceef2',
               fontSize: 18,
             }}
           >
-            100% Free & Local
+            Authentic Typewriter & Mechanical Audio
           </div>
           <div
             style={{
-              padding: '10px 22px',
+              padding: '10px 24px',
               borderRadius: 999,
-              backgroundColor: '#1d1e25',
-              border: '1px solid rgba(99, 101, 115, 0.3)',
-              color: '#e8e8ea',
+              backgroundColor: '#14161c',
+              border: '1px solid rgba(148, 163, 184, 0.25)',
+              color: '#94a3b8',
               fontSize: 18,
             }}
           >

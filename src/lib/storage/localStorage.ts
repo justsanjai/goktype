@@ -1,6 +1,6 @@
 import { TestResult, UserProfile, UserSettings } from '@/types';
 
-const SETTINGS_KEY = 'goktype_settings_v1';
+export const SETTINGS_KEY = 'goktype_settings_v1';
 const RESULTS_KEY = 'goktype_results_v1';
 const PBS_KEY = 'goktype_pbs_v1';
 const PROFILE_KEY = 'goktype_profile_v1';

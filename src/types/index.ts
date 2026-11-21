@@ -11,14 +11,19 @@ export type SoundPack = 'off' | 'mechanical' | 'tactile' | 'thock' | 'typewriter
 export type ThemeId =
   | 'gok'
   | 'serika_dark'
-  | 'matrix'
+  | 'catppuccin'
+  | 'tokyo_night'
+  | 'typewriter_vintage'
   | 'dracula'
   | 'nord'
   | 'carbon'
   | 'cyberpunk'
+  | 'matrix'
+  | 'gruvbox'
+  | 'botanical'
   | 'chalk'
   | '8008'
-  | 'botanical';
+  | 'monochrome';
 
 export interface Theme {
   id: ThemeId;

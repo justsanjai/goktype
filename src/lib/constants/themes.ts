@@ -3,19 +3,19 @@ import { Theme, ThemeId } from '@/types';
 export const THEMES: Theme[] = [
   {
     id: 'gok',
-    name: 'Gok Monochrome (Signature)',
-    bg: '#0c0c0e',
-    mainColor: '#ffffff',
-    caretColor: '#ffffff',
-    subColor: '#71717a',
-    subAltColor: '#18181b',
-    textColor: '#ffffff',
-    errorColor: '#ef4444',
-    errorExtraColor: '#991b1b',
+    name: 'GokType Signature',
+    bg: '#0b0c10',
+    mainColor: '#ffb020',
+    caretColor: '#ffb020',
+    subColor: '#5d6474',
+    subAltColor: '#14161c',
+    textColor: '#eceef2',
+    errorColor: '#ff5d6c',
+    errorExtraColor: '#a12a37',
   },
   {
     id: 'serika_dark',
-    name: 'Serika Dark',
+    name: 'Serika Dark (Monkeytype)',
     bg: '#323437',
     mainColor: '#e2b714',
     caretColor: '#e2b714',
@@ -26,20 +26,44 @@ export const THEMES: Theme[] = [
     errorExtraColor: '#7e2a33',
   },
   {
-    id: 'matrix',
-    name: 'Matrix',
-    bg: '#080d08',
-    mainColor: '#00ff41',
-    caretColor: '#00ff41',
-    subColor: '#1c4722',
-    subAltColor: '#0f1a10',
-    textColor: '#57c768',
-    errorColor: '#ff2a2a',
-    errorExtraColor: '#8a0000',
+    id: 'typewriter_vintage',
+    name: 'Vintage Typewriter Desk',
+    bg: '#1c1917',
+    mainColor: '#d97706',
+    caretColor: '#d97706',
+    subColor: '#78716c',
+    subAltColor: '#292524',
+    textColor: '#f5f5f4',
+    errorColor: '#dc2626',
+    errorExtraColor: '#7f1d1d',
+  },
+  {
+    id: 'catppuccin',
+    name: 'Catppuccin Mocha',
+    bg: '#1e1e2e',
+    mainColor: '#cba6f7',
+    caretColor: '#f5e0dc',
+    subColor: '#6c7086',
+    subAltColor: '#181825',
+    textColor: '#cdd6f4',
+    errorColor: '#f38ba8',
+    errorExtraColor: '#eba0ac',
+  },
+  {
+    id: 'tokyo_night',
+    name: 'Tokyo Night Storm',
+    bg: '#1a1b26',
+    mainColor: '#7aa2f7',
+    caretColor: '#bb9af7',
+    subColor: '#565f89',
+    subAltColor: '#16161e',
+    textColor: '#c0caf5',
+    errorColor: '#f7768e',
+    errorExtraColor: '#db4b4b',
   },
   {
     id: 'dracula',
-    name: 'Dracula',
+    name: 'Dracula Slate',
     bg: '#282a36',
     mainColor: '#bd93f9',
     caretColor: '#ff79c6',
@@ -51,7 +75,7 @@ export const THEMES: Theme[] = [
   },
   {
     id: 'nord',
-    name: 'Nord',
+    name: 'Nord Arctic Frost',
     bg: '#242933',
     mainColor: '#88c0d0',
     caretColor: '#88c0d0',
@@ -63,7 +87,7 @@ export const THEMES: Theme[] = [
   },
   {
     id: 'carbon',
-    name: 'Carbon',
+    name: 'Carbon Industrial Orange',
     bg: '#181b1d',
     mainColor: '#f66e0d',
     caretColor: '#f66e0d',
@@ -75,7 +99,7 @@ export const THEMES: Theme[] = [
   },
   {
     id: 'cyberpunk',
-    name: 'Cyberpunk',
+    name: 'Cyberpunk Neon 2077',
     bg: '#100b22',
     mainColor: '#00f0ff',
     caretColor: '#ffe600',
@@ -86,8 +110,44 @@ export const THEMES: Theme[] = [
     errorExtraColor: '#990033',
   },
   {
+    id: 'matrix',
+    name: 'Matrix Hacker Terminal',
+    bg: '#080d08',
+    mainColor: '#00ff41',
+    caretColor: '#00ff41',
+    subColor: '#1c4722',
+    subAltColor: '#0f1a10',
+    textColor: '#57c768',
+    errorColor: '#ff2a2a',
+    errorExtraColor: '#8a0000',
+  },
+  {
+    id: 'gruvbox',
+    name: 'Gruvbox Retro Warm',
+    bg: '#282828',
+    mainColor: '#fabd2f',
+    caretColor: '#fe8019',
+    subColor: '#7c6f64',
+    subAltColor: '#1d2021',
+    textColor: '#ebdbb2',
+    errorColor: '#fb4934',
+    errorExtraColor: '#cc241d',
+  },
+  {
+    id: 'botanical',
+    name: 'Botanical Matcha Forest',
+    bg: '#131e18',
+    mainColor: '#7ea988',
+    caretColor: '#7ea988',
+    subColor: '#45594b',
+    subAltColor: '#0e1612',
+    textColor: '#e1e9e3',
+    errorColor: '#e06c75',
+    errorExtraColor: '#7f3037',
+  },
+  {
     id: 'chalk',
-    name: 'Chalk',
+    name: 'Chalk Studio Minimal',
     bg: '#1b1d24',
     mainColor: '#f4d06f',
     caretColor: '#f4d06f',
@@ -99,7 +159,7 @@ export const THEMES: Theme[] = [
   },
   {
     id: '8008',
-    name: '8008',
+    name: 'GMK 8008 Slate Pink',
     bg: '#333a45',
     mainColor: '#f44c7f',
     caretColor: '#f44c7f',
@@ -110,16 +170,16 @@ export const THEMES: Theme[] = [
     errorExtraColor: '#800f24',
   },
   {
-    id: 'botanical',
-    name: 'Botanical',
-    bg: '#131e18',
-    mainColor: '#7ea988',
-    caretColor: '#7ea988',
-    subColor: '#45594b',
-    subAltColor: '#0e1612',
-    textColor: '#e1e9e3',
-    errorColor: '#e06c75',
-    errorExtraColor: '#7f3037',
+    id: 'monochrome',
+    name: 'OLED Pure Minimalist',
+    bg: '#000000',
+    mainColor: '#ffffff',
+    caretColor: '#ffffff',
+    subColor: '#52525b',
+    subAltColor: '#121215',
+    textColor: '#ffffff',
+    errorColor: '#ef4444',
+    errorExtraColor: '#7f1d1d',
   },
 ];
 
@@ -127,15 +187,37 @@ export const getThemeById = (id: ThemeId): Theme => {
   return THEMES.find((t) => t.id === id) || THEMES[0];
 };
 
+const THEME_VARS: [keyof Theme, string][] = [
+  ['bg', '--bg-color'],
+  ['mainColor', '--main-color'],
+  ['caretColor', '--caret-color'],
+  ['subColor', '--sub-color'],
+  ['subAltColor', '--sub-alt-color'],
+  ['textColor', '--text-color'],
+  ['errorColor', '--error-color'],
+  ['errorExtraColor', '--error-extra-color'],
+];
+
 export const applyThemeToDom = (theme: Theme) => {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  root.style.setProperty('--bg-color', theme.bg);
-  root.style.setProperty('--main-color', theme.mainColor);
-  root.style.setProperty('--caret-color', theme.caretColor);
-  root.style.setProperty('--sub-color', theme.subColor);
-  root.style.setProperty('--sub-alt-color', theme.subAltColor);
-  root.style.setProperty('--text-color', theme.textColor);
-  root.style.setProperty('--error-color', theme.errorColor);
-  root.style.setProperty('--error-extra-color', theme.errorExtraColor);
+  for (const [key, cssVar] of THEME_VARS) {
+    root.style.setProperty(cssVar, theme[key] as string);
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme.bg);
+};
+
+/**
+ * Inline script run before first paint (see layout.tsx) so a returning
+ * visitor never sees a flash of the default theme.
+ */
+export const getThemeBootScript = (storageKey: string): string => {
+  const map: Record<string, Record<string, string>> = {};
+  for (const t of THEMES) {
+    map[t.id] = Object.fromEntries(THEME_VARS.map(([k, v]) => [v, t[k] as string]));
+  }
+  return `(function(){try{var m=${JSON.stringify(map)};var s=JSON.parse(localStorage.getItem(${JSON.stringify(
+    storageKey
+  )})||'{}');var t=m[s.theme];if(!t)return;var r=document.documentElement.style;for(var k in t)r.setProperty(k,t[k]);}catch(e){}})();`;
 };

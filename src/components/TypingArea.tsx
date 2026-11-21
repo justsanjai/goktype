@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { MousePointerClick, RotateCcw } from 'lucide-react';
 import {
   CaretStyle,
-  QuoteItem,
   QuoteLength,
   SecondSnapshot,
   SoundPack,
@@ -27,19 +26,69 @@ interface TypingAreaProps {
   soundVolume: number;
   caretStyle: CaretStyle;
   onFinishTest: (result: TestResult) => void;
-  onCurrentCharChange: (char: string) => void;
   onTypingStateChange?: (isTyping: boolean) => void;
 }
 
+type LetterStatus = 'pending' | 'correct' | 'incorrect' | 'extra' | 'missed';
+
 interface LetterInfo {
   char: string;
-  status: 'pending' | 'correct' | 'incorrect' | 'extra';
+  status: LetterStatus;
 }
 
 interface WordInfo {
   original: string;
   letters: LetterInfo[];
 }
+
+const toWord = (w: string): WordInfo => ({
+  original: w,
+  letters: w.split('').map((c) => ({ char: c, status: 'pending' })),
+});
+
+const wordHasError = (w: WordInfo) =>
+  w.letters.some((l) => l.status === 'incorrect' || l.status === 'extra' || l.status === 'missed');
+
+// ─────────────────────────────────────────────────────────────
+// Word: memoised so a keystroke only re-renders the active word.
+// ─────────────────────────────────────────────────────────────
+const LETTER_CLASS: Record<LetterStatus, string> = {
+  pending: 'text-[var(--sub-color)]',
+  correct: 'text-[var(--text-color)]',
+  incorrect: 'letter-incorrect',
+  extra: 'text-[var(--error-extra-color)]',
+  missed: 'text-[var(--error-color)]/45',
+};
+
+const Word = memo(function Word({
+  word,
+  index,
+  isPast,
+}: {
+  word: WordInfo;
+  index: number;
+  isPast: boolean;
+}) {
+  const hasError = isPast && wordHasError(word);
+  return (
+    <div
+      data-w={index}
+      className={`relative whitespace-nowrap transition-opacity duration-300 ${hasError ? 'word-error' : ''} ${
+        isPast ? 'opacity-80' : ''
+      }`}
+    >
+      {word.letters.map((l, i) => (
+        <span key={i} className={`letter ${LETTER_CLASS[l.status]}`}>
+          {l.char}
+        </span>
+      ))}
+    </div>
+  );
+});
+
+// ─────────────────────────────────────────────────────────────
+
+const VISIBLE_LINES = 3;
 
 export const TypingArea: React.FC<TypingAreaProps> = ({
   mode,
@@ -52,620 +101,571 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
   soundVolume,
   caretStyle,
   onFinishTest,
-  onCurrentCharChange,
   onTypingStateChange,
 }) => {
   const [words, setWords] = useState<WordInfo[]>([]);
-  const [quoteSource, setQuoteSource] = useState<string>('');
-  const [currentWordIndex, setCurrentWordIndex] = useState(0);
-  const [currentLetterIndex, setCurrentLetterIndex] = useState(0);
-
+  const [quoteSource, setQuoteSource] = useState('');
+  const [wordIdx, setWordIdx] = useState(0);
+  const [letterIdx, setLetterIdx] = useState(0);
   const [hasStarted, setHasStarted] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
-  const [timeLeft, setTimeLeft] = useState<number>(timeOption);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const [liveWpm, setLiveWpm] = useState(0);
+  const [liveAcc, setLiveAcc] = useState(100);
+  const [generation, setGeneration] = useState(0);
+  const [isIdle, setIsIdle] = useState(true);
+  const [shakeIdx, setShakeIdx] = useState(-1);
 
-  // Tracking keystrokes
-  const keystrokeStats = useRef({
-    correct: 0,
-    incorrect: 0,
-    extra: 0,
-    missed: 0,
-    totalKeystrokes: 0,
-  });
+  const [caret, setCaret] = useState({ x: 0, y: 0, w: 14, h: 32 });
+  const [lineH, setLineH] = useState(0);
+  const [scrollY, setScrollY] = useState(0);
+  const [layoutTick, setLayoutTick] = useState(0);
 
+  const innerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const startTimeRef = useRef(0);
+  const finishedRef = useRef(false);
+
+  const stats = useRef({ correct: 0, incorrect: 0, extra: 0, missed: 0, keystrokes: 0 });
+  const secondBucket = useRef({ chars: 0, errors: 0 });
   const timelineRef = useRef<SecondSnapshot[]>([]);
-  const wordsWrapperRef = useRef<HTMLDivElement>(null);
-  const wordsInnerRef = useRef<HTMLDivElement>(null);
-  const activeWordRef = useRef<HTMLDivElement>(null);
-  const activeLetterRef = useRef<HTMLSpanElement | null>(null);
-  const lastLetterRef = useRef<HTMLSpanElement | null>(null);
-  const hiddenInputRef = useRef<HTMLInputElement>(null);
-  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const scrollOffsetRef = useRef(0);
 
-  // Caret coordinates (relative to wordsWrapper)
-  const [caretX, setCaretX] = useState(0);
-  const [caretY, setCaretY] = useState(0);
-  const [caretH, setCaretH] = useState(36);
-  const [isCaretMoving, setIsCaretMoving] = useState(false);
-  const caretTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Initialize word list based on mode
+  // ── Setup / restart ──
   const initTest = useCallback(() => {
-    if (timerIntervalRef.current) {
-      clearInterval(timerIntervalRef.current);
-      timerIntervalRef.current = null;
-    }
-
-    keystrokeStats.current = {
-      correct: 0,
-      incorrect: 0,
-      extra: 0,
-      missed: 0,
-      totalKeystrokes: 0,
-    };
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+    finishedRef.current = false;
+    stats.current = { correct: 0, incorrect: 0, extra: 0, missed: 0, keystrokes: 0 };
+    secondBucket.current = { chars: 0, errors: 0 };
     timelineRef.current = [];
-    scrollOffsetRef.current = 0;
-    if (wordsInnerRef.current) {
-      wordsInnerRef.current.style.transform = 'translateY(0px)';
-    }
+    if (progressRef.current) progressRef.current.style.transform = 'scaleX(0)';
+
+    let list: string[];
+    let source = '';
+    if (mode === 'words') list = getRandomWords(wordOption, punctuation, numbers);
+    else if (mode === 'quote') {
+      const q = getRandomQuote(quoteLength);
+      list = q.text.split(' ');
+      source = q.source;
+    } else list = getRandomWords(200, punctuation, numbers);
+
+    setWords(list.map(toWord));
+    setQuoteSource(source);
+    setWordIdx(0);
+    setLetterIdx(0);
     setHasStarted(false);
-    setCurrentWordIndex(0);
-    setCurrentLetterIndex(0);
-    setElapsedSeconds(0);
-    setTimeLeft(timeOption);
+    setElapsedSec(0);
     setLiveWpm(0);
+    setLiveAcc(100);
+    setScrollY(0);
+    setIsIdle(true);
+    setGeneration((g) => g + 1);
     onTypingStateChange?.(false);
 
-    let rawList: string[] = [];
-    let source = '';
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, [mode, wordOption, quoteLength, punctuation, numbers, onTypingStateChange]);
 
-    if (mode === 'time') {
-      rawList = getRandomWords(200, punctuation, numbers);
-    } else if (mode === 'words') {
-      rawList = getRandomWords(wordOption, punctuation, numbers);
-    } else if (mode === 'quote') {
-      const q: QuoteItem = getRandomQuote(quoteLength);
-      rawList = q.text.split(' ');
-      source = q.source;
-    } else if (mode === 'zen') {
-      rawList = getRandomWords(200, punctuation, numbers);
-    }
-
-    setQuoteSource(source);
-
-    const formatted: WordInfo[] = rawList.map((w) => ({
-      original: w,
-      letters: w.split('').map((c) => ({ char: c, status: 'pending' as const })),
-    }));
-
-    setWords(formatted);
-
-    if (formatted.length > 0 && formatted[0].letters.length > 0) {
-      onCurrentCharChange(formatted[0].letters[0].char);
-    }
-
-    setTimeout(() => {
-      hiddenInputRef.current?.focus();
-    }, 50);
-  }, [mode, timeOption, wordOption, quoteLength, punctuation, numbers, onCurrentCharChange, onTypingStateChange]);
-
+  // Words are random, so they are generated after hydration to avoid a server/client mismatch.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- see above
     initTest();
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
   }, [initTest]);
 
-  // Update target char
-  useEffect(() => {
-    if (words.length > 0 && currentWordIndex < words.length) {
-      const curWord = words[currentWordIndex];
-      if (currentLetterIndex < curWord.letters.length) {
-        onCurrentCharChange(curWord.letters[currentLetterIndex].char);
-      } else {
-        onCurrentCharChange(' ');
-      }
-    }
-  }, [words, currentWordIndex, currentLetterIndex, onCurrentCharChange]);
-
-  // ── Caret positioning via DOM measurement ──
-  const updateCaret = useCallback(() => {
-    if (!wordsInnerRef.current) return;
-    const innerRect = wordsInnerRef.current.getBoundingClientRect();
-
-    const curWord = words[currentWordIndex];
-    const isAtEnd = !curWord || currentLetterIndex >= curWord.letters.length;
-
-    let targetEl: HTMLElement | null = null;
-    let measureRight = false;
-
-    if (!isAtEnd && activeLetterRef.current) {
-      targetEl = activeLetterRef.current;
-      measureRight = false;
-    } else if (lastLetterRef.current) {
-      targetEl = lastLetterRef.current;
-      measureRight = true;
-    } else if (activeWordRef.current) {
-      targetEl = activeWordRef.current;
-      measureRight = isAtEnd;
-    }
-
-    if (targetEl) {
-      const r = targetEl.getBoundingClientRect();
-      const x = measureRight ? r.right - innerRect.left : r.left - innerRect.left;
-      const y = r.top - innerRect.top;
-      setCaretX(x);
-      setCaretY(y);
-      if (r.height > 10) {
-        setCaretH(r.height);
-      }
-    }
-  }, [words, currentWordIndex, currentLetterIndex]);
-
-  // After every render that changes word/letter index, recompute caret
-  useLayoutEffect(() => {
-    updateCaret();
-  }, [currentWordIndex, currentLetterIndex, words, updateCaret]);
-
-  useEffect(() => {
-    window.addEventListener('resize', updateCaret);
-    return () => window.removeEventListener('resize', updateCaret);
-  }, [updateCaret]);
-
-  // ── Smooth line scrolling ──
-  useLayoutEffect(() => {
-    if (!wordsWrapperRef.current || !activeWordRef.current || !wordsInnerRef.current) return;
-
-    const activeWordTop = activeWordRef.current.offsetTop;
-    const firstWord = wordsInnerRef.current.firstElementChild as HTMLElement;
-    const firstWordTop = firstWord ? firstWord.offsetTop : 0;
-
-    const lineDiff = activeWordTop - firstWordTop;
-    const wordHeight = activeWordRef.current.offsetHeight || 44;
-
-    // When the active word is on line 2 or beyond, scroll so the active line stays visible
-    if (lineDiff > wordHeight * 0.5) {
-      wordsInnerRef.current.style.transform = `translateY(-${lineDiff}px)`;
-    } else {
-      wordsInnerRef.current.style.transform = 'translateY(0px)';
-    }
-  }, [currentWordIndex]);
-
-  // ── Caret "moving" state for blink vs smooth ──
-  const markCaretMoving = useCallback(() => {
-    setIsCaretMoving(true);
-    if (caretTimerRef.current) clearTimeout(caretTimerRef.current);
-    caretTimerRef.current = setTimeout(() => setIsCaretMoving(false), 800);
-  }, []);
-
-  // ── Finish test ──
+  // ── Finish ──
   const finishTest = useCallback(() => {
-    if (timerIntervalRef.current) {
-      clearInterval(timerIntervalRef.current);
-      timerIntervalRef.current = null;
-    }
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
     onTypingStateChange?.(false);
+    if (soundPack === 'typewriter') soundPlayer.playBell(soundVolume);
 
-    if (soundPack === 'typewriter') {
-      soundPlayer.playBell(soundVolume);
+    const elapsedMs = startTimeRef.current ? performance.now() - startTimeRef.current : 0;
+    const duration =
+      mode === 'time' ? timeOption : Math.max(1, Math.round((elapsedMs / 1000) * 10) / 10);
+    const s = stats.current;
+    const totalChars = s.correct + s.incorrect + s.extra;
+    const minutes = Math.max(1 / 60, duration / 60);
+    const wpm = Math.round(s.correct / 5 / minutes);
+    const rawWpm = Math.round(totalChars / 5 / minutes);
+    const accuracy = totalChars > 0 ? Math.round((s.correct / totalChars) * 100) : 0;
+
+    // Consistency from per-second raw speed (coefficient of variation).
+    let consistency = 100;
+    const raws = timelineRef.current.map((t) => t.raw);
+    if (raws.length > 1) {
+      const avg = raws.reduce((a, b) => a + b, 0) / raws.length;
+      const sd = Math.sqrt(raws.reduce((a, b) => a + (b - avg) ** 2, 0) / raws.length);
+      consistency = Math.max(0, Math.min(100, Math.round(100 - (sd / Math.max(1, avg)) * 100)));
     }
 
-    const duration = mode === 'time' ? timeOption : Math.max(1, elapsedSeconds);
-    const stats = keystrokeStats.current;
-    const totalChars = stats.correct + stats.incorrect + stats.extra;
+    const modeConfig =
+      mode === 'time' ? `${timeOption}s` : mode === 'words' ? `${wordOption}w` : mode === 'quote' ? quoteLength : 'zen';
 
-    const minutes = Math.max(0.01, duration / 60);
-    const wpm = Math.round((stats.correct / 5) / minutes);
-    const rawWpm = Math.round((totalChars / 5) / minutes);
-    const accuracy = totalChars > 0 ? Math.round((stats.correct / totalChars) * 100) : 0;
-
-    let consistency = 80;
-    if (timelineRef.current.length > 2) {
-      const wpms = timelineRef.current.map((t) => t.wpm);
-      const avg = wpms.reduce((a, b) => a + b, 0) / wpms.length;
-      const variance = wpms.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / wpms.length;
-      const stdDev = Math.sqrt(variance);
-      consistency = Math.max(0, Math.min(100, Math.round(100 - (stdDev / Math.max(1, avg)) * 100)));
-    }
-
-    let modeConfig = '';
-    if (mode === 'time') modeConfig = `${timeOption}s`;
-    else if (mode === 'words') modeConfig = `${wordOption}w`;
-    else if (mode === 'quote') modeConfig = quoteLength;
-    else if (mode === 'zen') modeConfig = 'zen';
-
-    const result: TestResult = {
+    onFinishTest({
       id: `test_${Date.now()}`,
       timestamp: Date.now(),
       wpm,
       rawWpm,
       accuracy,
       consistency,
-      characters: {
-        correct: stats.correct,
-        incorrect: stats.incorrect,
-        extra: stats.extra,
-        missed: stats.missed,
-      },
+      characters: { correct: s.correct, incorrect: s.incorrect, extra: s.extra, missed: s.missed },
       mode,
       modeConfig,
       punctuation,
       numbers,
       duration,
       timeline: [...timelineRef.current],
-    };
+    });
+  }, [mode, timeOption, wordOption, quoteLength, punctuation, numbers, soundPack, soundVolume, onFinishTest, onTypingStateChange]);
 
-    onFinishTest(result);
-  }, [mode, timeOption, wordOption, quoteLength, punctuation, numbers, elapsedSeconds, onFinishTest, onTypingStateChange]);
-
-  // ── Timer ──
+  const finishRef = useRef(finishTest);
   useEffect(() => {
-    if (!hasStarted) return;
+    finishRef.current = finishTest;
+  }, [finishTest]);
 
-    timerIntervalRef.current = setInterval(() => {
-      setElapsedSeconds((prev) => {
-        const nextSec = prev + 1;
+  // ── Clock: a single rAF loop drives the progress bar and per-second snapshots ──
+  const startClock = useCallback(() => {
+    startTimeRef.current = performance.now();
+    let lastSecond = 0;
+    const tick = () => {
+      const ms = performance.now() - startTimeRef.current;
+      const sec = Math.floor(ms / 1000);
 
-        const stats = keystrokeStats.current;
-        const minutes = Math.max(0.01, nextSec / 60);
-        const curWpm = Math.round((stats.correct / 5) / minutes);
-        const curRaw = Math.round(((stats.correct + stats.incorrect + stats.extra) / 5) / minutes);
-
-        setLiveWpm(curWpm);
-
-        timelineRef.current.push({
-          second: nextSec,
-          wpm: curWpm,
-          raw: curRaw,
-          errors: stats.incorrect,
-        });
-
-        return nextSec;
-      });
-
-      if (mode === 'time') {
-        setTimeLeft((prev) => {
-          if (prev <= 1) {
-            finishTest();
-            return 0;
-          }
-          return prev - 1;
-        });
+      if (progressRef.current && mode === 'time') {
+        progressRef.current.style.transform = `scaleX(${Math.min(1, ms / (timeOption * 1000))})`;
       }
-    }, 1000);
 
-    return () => {
-      if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
-    };
-  }, [hasStarted, mode, finishTest]);
-
-  // ── Keyboard handler ──
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      initTest();
-      return;
-    }
-
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      if (mode === 'zen' && hasStarted) {
-        finishTest();
-      } else {
-        initTest();
-      }
-      return;
-    }
-
-    if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
-
-    if (!hasStarted) {
-      setHasStarted(true);
-      onTypingStateChange?.(true);
-    }
-
-    markCaretMoving();
-
-    const curWord = words[currentWordIndex];
-    if (!curWord) return;
-
-    // SPACE
-    if (e.key === ' ') {
-      e.preventDefault();
-      // Ignore space if no letter in current word has been typed yet
-      if (currentLetterIndex === 0) return;
-
-      soundPlayer.playKey(soundPack, soundVolume, true);
-
-      let newWords = [...words];
-      let missedCount = 0;
-      for (let i = currentLetterIndex; i < curWord.letters.length; i++) {
-        if (curWord.letters[i].status === 'pending') {
-          curWord.letters[i].status = 'incorrect';
-          missedCount++;
+      if (sec > lastSecond) {
+        for (let k = lastSecond + 1; k <= sec; k++) {
+          const st = stats.current;
+          const minutes = k / 60;
+          timelineRef.current.push({
+            second: k,
+            wpm: Math.round(st.correct / 5 / minutes),
+            raw: Math.round((secondBucket.current.chars / 5) * 60),
+            errors: secondBucket.current.errors,
+          });
+          secondBucket.current = { chars: 0, errors: 0 };
         }
+        lastSecond = sec;
+        setElapsedSec(sec);
+        const st = stats.current;
+        setLiveWpm(Math.round(st.correct / 5 / (ms / 60000)));
       }
-      keystrokeStats.current.missed += missedCount;
-      keystrokeStats.current.incorrect += missedCount;
 
-      if (currentWordIndex >= words.length - 1) {
-        finishTest();
+      if (mode === 'time' && ms >= timeOption * 1000) {
+        finishRef.current();
         return;
       }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+  }, [mode, timeOption]);
 
-      if ((mode === 'time' || mode === 'zen') && currentWordIndex > words.length - 40) {
-        const extraWords = getRandomWords(80, punctuation, numbers).map((w) => ({
-          original: w,
-          letters: w.split('').map((c) => ({ char: c, status: 'pending' as const })),
-        }));
-        newWords = [...newWords, ...extraWords];
+  // ── Caret & line scrolling (measured from layout, not from transforms) ──
+  useLayoutEffect(() => {
+    const inner = innerRef.current;
+    if (!inner) return;
+    const wordEl = inner.querySelector<HTMLElement>(`[data-w="${wordIdx}"]`);
+    if (!wordEl) return;
+
+    const firstWord = inner.querySelector<HTMLElement>('[data-w]');
+    const lh = wordEl.offsetHeight;
+    if (lh && lh !== lineH) setLineH(lh);
+
+    const letters = wordEl.children;
+    let x = wordEl.offsetLeft;
+    let w = 14;
+    let h = lh * 0.72;
+    if (letters.length > 0) {
+      const atEnd = letterIdx >= letters.length;
+      const ref = letters[Math.min(letterIdx, letters.length - 1)] as HTMLElement;
+      x = wordEl.offsetLeft + ref.offsetLeft + (atEnd ? ref.offsetWidth : 0);
+      w = ref.offsetWidth;
+      h = ref.offsetHeight * 0.92;
+    }
+    const y = wordEl.offsetTop + (lh - h) / 2;
+    setCaret((c) => (c.x === x && c.y === y && c.w === w && c.h === h ? c : { x, y, w, h }));
+
+    // Keep the active line as the second visible line once we're past line one.
+    const top = wordEl.offsetTop - (firstWord?.offsetTop ?? 0);
+    const line = lh ? Math.round(top / lh) : 0;
+    const target = line >= 2 ? (line - 1) * lh : 0;
+    setScrollY((prev) => (prev === target ? prev : target));
+  }, [wordIdx, letterIdx, words, generation, lineH, layoutTick]);
+
+  // Re-measure when the container reflows (window resize, web font swap, etc).
+  useEffect(() => {
+    const inner = innerRef.current;
+    if (!inner) return;
+    let lastW = inner.offsetWidth;
+    const ro = new ResizeObserver(() => {
+      if (inner.offsetWidth !== lastW) {
+        lastW = inner.offsetWidth;
+        setLayoutTick((t) => t + 1);
       }
+    });
+    ro.observe(inner);
+    document.fonts?.ready.then(() => setLayoutTick((t) => t + 1));
+    return () => ro.disconnect();
+  }, [generation]);
 
-      setWords(newWords);
-      setCurrentWordIndex((prev) => prev + 1);
-      setCurrentLetterIndex(0);
-      return;
+  const markActive = () => {
+    setIsIdle(false);
+    if (idleTimer.current) clearTimeout(idleTimer.current);
+    idleTimer.current = setTimeout(() => setIsIdle(true), 900);
+  };
+
+  // ── Input ──
+  const handleKey = (key: string, ctrlKey: boolean): boolean => {
+    if (key === 'Tab') {
+      initTest();
+      return true;
+    }
+    if (key === 'Escape') {
+      if (mode === 'zen' && hasStarted) finishTest();
+      else initTest();
+      return true;
+    }
+    if (finishedRef.current) return false;
+
+    const cur = words[wordIdx];
+    if (!cur) return false;
+    const isChar = key.length === 1;
+    if (!isChar && key !== 'Backspace') return false;
+
+    if (!hasStarted && isChar && key !== ' ') {
+      setHasStarted(true);
+      onTypingStateChange?.(true);
+      startClock();
+    }
+    if (!hasStarted && !isChar) return true;
+    if (!hasStarted && key === ' ') return true;
+
+    markActive();
+
+    const replaceWord = (idx: number, next: WordInfo, extra?: WordInfo[]) => {
+      setWords((prev) => {
+        const copy = prev.slice();
+        copy[idx] = next;
+        return extra ? copy.concat(extra) : copy;
+      });
+    };
+
+    const updateAcc = () => {
+      const s = stats.current;
+      const total = s.correct + s.incorrect + s.extra;
+      setLiveAcc(total ? Math.round((s.correct / total) * 100) : 100);
+    };
+
+    // SPACE → commit word
+    if (key === ' ') {
+      if (letterIdx === 0) return true;
+      soundPlayer.playKey(soundPack, soundVolume, true);
+      let missed = 0;
+      const letters = cur.letters.map((l) => {
+        if (l.status === 'pending') {
+          missed++;
+          return { ...l, status: 'missed' as const };
+        }
+        return l;
+      });
+      stats.current.missed += missed;
+      stats.current.incorrect += missed;
+      secondBucket.current.chars++;
+      if (missed) {
+        secondBucket.current.errors += missed;
+        setShakeIdx(wordIdx);
+      } else {
+        stats.current.correct++; // the space itself counts as a correct char
+      }
+      updateAcc();
+
+      const isLast = wordIdx >= words.length - 1;
+      const needsMore = (mode === 'time' || mode === 'zen') && wordIdx > words.length - 40;
+      replaceWord(
+        wordIdx,
+        { ...cur, letters },
+        needsMore ? getRandomWords(80, punctuation, numbers).map(toWord) : undefined
+      );
+      if (isLast) {
+        finishTest();
+        return true;
+      }
+      setWordIdx(wordIdx + 1);
+      setLetterIdx(0);
+      return true;
     }
 
     // BACKSPACE
-    if (e.key === 'Backspace') {
-      e.preventDefault();
+    if (key === 'Backspace') {
       soundPlayer.playKey(soundPack, soundVolume);
-
-      if (currentLetterIndex > 0) {
-        const nextLetters = [...curWord.letters];
-        const lastLetter = nextLetters[currentLetterIndex - 1];
-
-        if (lastLetter.status === 'extra') {
-          nextLetters.splice(currentLetterIndex - 1, 1);
-          curWord.letters = nextLetters;
-          setWords([...words]);
-          setCurrentLetterIndex((prev) => prev - 1);
-          return;
+      if (letterIdx > 0) {
+        if (ctrlKey) {
+          const letters = cur.letters
+            .filter((l) => l.status !== 'extra')
+            .map((l) => ({ ...l, status: 'pending' as const }));
+          replaceWord(wordIdx, { ...cur, letters });
+          setLetterIdx(0);
+          return true;
         }
-
-        lastLetter.status = 'pending';
-        setWords([...words]);
-        setCurrentLetterIndex((prev) => prev - 1);
-      } else if (currentWordIndex > 0) {
-        const prevWord = words[currentWordIndex - 1];
-        const hasErrors = prevWord.letters.some(
-          (l) => l.status === 'incorrect' || l.status === 'extra'
-        );
-        if (hasErrors) {
-          setCurrentWordIndex((prev) => prev - 1);
-          setCurrentLetterIndex(prevWord.letters.length);
+        const last = cur.letters[letterIdx - 1];
+        const letters =
+          last.status === 'extra'
+            ? cur.letters.filter((_, i) => i !== letterIdx - 1)
+            : cur.letters.map((l, i) => (i === letterIdx - 1 ? { ...l, status: 'pending' as const } : l));
+        replaceWord(wordIdx, { ...cur, letters });
+        setLetterIdx(letterIdx - 1);
+      } else if (wordIdx > 0) {
+        const prev = words[wordIdx - 1];
+        if (wordHasError(prev)) {
+          // Re-open the previous word; missed letters become pending again.
+          const letters = prev.letters.map((l) => (l.status === 'missed' ? { ...l, status: 'pending' as const } : l));
+          replaceWord(wordIdx - 1, { ...prev, letters });
+          const typed = letters.findIndex((l) => l.status === 'pending');
+          setWordIdx(wordIdx - 1);
+          setLetterIdx(typed === -1 ? letters.length : typed);
         }
       }
-      return;
+      return true;
     }
 
     // CHARACTER
-    if (e.key.length === 1) {
-      e.preventDefault();
-      keystrokeStats.current.totalKeystrokes++;
+    stats.current.keystrokes++;
+    secondBucket.current.chars++;
+    const expected = cur.letters[letterIdx];
+    const isMatch = !!expected && expected.status === 'pending' && expected.char === key;
 
-      const isMatch =
-        currentLetterIndex < curWord.letters.length &&
-        curWord.letters[currentLetterIndex].char === e.key;
+    if (isMatch) {
+      soundPlayer.playKey(soundPack, soundVolume, false, false);
+      stats.current.correct++;
+      replaceWord(wordIdx, {
+        ...cur,
+        letters: cur.letters.map((l, i) => (i === letterIdx ? { ...l, status: 'correct' } : l)),
+      });
+      setLetterIdx(letterIdx + 1);
+      const ms = startTimeRef.current ? performance.now() - startTimeRef.current : 0;
+      if (ms > 1500) setLiveWpm(Math.round(stats.current.correct / 5 / (ms / 60000)));
 
-      if (isMatch) {
-        soundPlayer.playKey(soundPack, soundVolume, false, false);
-        keystrokeStats.current.correct++;
-        curWord.letters[currentLetterIndex].status = 'correct';
-        setWords([...words]);
-        setCurrentLetterIndex((prev) => prev + 1);
-
-        // Update live WPM instantly for responsive feel
-        const elapsed = elapsedSeconds || 0.5;
-        setLiveWpm(Math.round((keystrokeStats.current.correct / 5) / (elapsed / 60)));
-
-        if (
-          currentWordIndex === words.length - 1 &&
-          currentLetterIndex + 1 >= curWord.letters.length &&
-          (mode === 'words' || mode === 'quote')
-        ) {
-          finishTest();
-        }
+      const finishedLastWord =
+        (mode === 'words' || mode === 'quote') &&
+        wordIdx === words.length - 1 &&
+        letterIdx + 1 >= cur.letters.length;
+      if (finishedLastWord) finishTest();
+    } else {
+      soundPlayer.playKey(soundPack, soundVolume, false, true);
+      stats.current.incorrect++;
+      secondBucket.current.errors++;
+      if (expected) {
+        replaceWord(wordIdx, {
+          ...cur,
+          letters: cur.letters.map((l, i) => (i === letterIdx ? { ...l, status: 'incorrect' } : l)),
+        });
       } else {
-        soundPlayer.playKey(soundPack, soundVolume, false, true);
-        keystrokeStats.current.incorrect++;
-
-        if (currentLetterIndex < curWord.letters.length) {
-          curWord.letters[currentLetterIndex].status = 'incorrect';
-          setWords([...words]);
-          setCurrentLetterIndex((prev) => prev + 1);
-        } else {
-          keystrokeStats.current.extra++;
-          curWord.letters.push({ char: e.key, status: 'extra' });
-          setWords([...words]);
-          setCurrentLetterIndex((prev) => prev + 1);
-        }
+        if (cur.letters.length - cur.original.length >= 12) return true; // cap runaway extras
+        stats.current.extra++;
+        replaceWord(wordIdx, { ...cur, letters: [...cur.letters, { char: key, status: 'extra' }] });
       }
+      setLetterIdx(letterIdx + 1);
     }
+    updateAcc();
+    return true;
   };
 
-  const handleContainerClick = () => {
-    hiddenInputRef.current?.focus();
-    setIsFocused(true);
+  const handleKeyRef = useRef(handleKey);
+  useLayoutEffect(() => {
+    handleKeyRef.current = handleKey;
+  });
+
+  // Typing anywhere on the page refocuses the test (unless a dialog or field has focus).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.altKey) return;
+      const active = document.activeElement as HTMLElement | null;
+      if (active === inputRef.current) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      const tag = active?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active?.isContentEditable) return;
+      if (e.key.length !== 1 && e.key !== 'Tab') return;
+      if (e.key === ' ' && (tag === 'BUTTON' || tag === 'A')) return;
+      e.preventDefault();
+      inputRef.current?.focus();
+      handleKeyRef.current(e.key, e.ctrlKey);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    if (shakeIdx < 0) return;
+    const t = setTimeout(() => setShakeIdx(-1), 240);
+    return () => clearTimeout(t);
+  }, [shakeIdx]);
+
+  const onInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.metaKey || e.altKey) return;
+    if (e.ctrlKey && e.key !== 'Backspace') return;
+    if (handleKeyRef.current(e.key, e.ctrlKey)) e.preventDefault();
   };
 
-  // ── Render ──
+  // ── Derived display ──
+  const timeLeft = Math.max(0, timeOption - elapsedSec);
+  const counter =
+    mode === 'time'
+      ? String(timeLeft)
+      : mode === 'words' || mode === 'quote'
+      ? `${Math.min(wordIdx, words.length)}/${words.length}`
+      : `${elapsedSec}s`;
+
+  const windowH = lineH ? lineH * VISIBLE_LINES : undefined;
+  const caretClass =
+    caretStyle === 'line'
+      ? 'caret-line'
+      : caretStyle === 'block'
+      ? 'caret-block'
+      : caretStyle === 'underline'
+      ? 'caret-underline'
+      : 'caret-box';
+  const caretWidth = caretStyle === 'line' ? 3 : caret.w;
+  const caretX = caretStyle === 'line' ? caret.x - 1.5 : caret.x;
+
   return (
-    <div
-      onClick={handleContainerClick}
-      className="relative w-full max-w-4xl flex flex-col items-center justify-center mt-8 mb-4 cursor-text select-none"
-    >
-      {/* Hidden input */}
+    <div className="relative w-full max-w-5xl flex flex-col items-center select-none">
+      {/* Test progress (time mode) */}
+      <div className="progress-track" aria-hidden="true">
+        <div
+          ref={progressRef}
+          className="progress-fill"
+          style={{ transform: 'scaleX(0)', opacity: hasStarted && mode === 'time' ? 1 : 0, transition: 'opacity .4s ease' }}
+        />
+      </div>
+
       <input
-        ref={hiddenInputRef}
+        ref={inputRef}
         type="text"
-        className="opacity-0 absolute w-0 h-0 pointer-events-none"
-        style={{ top: -9999, left: -9999, position: 'fixed' }}
-        onKeyDown={handleKeyDown}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
+        aria-label="Typing input"
+        className="fixed -top-[9999px] left-0 w-px h-px opacity-0"
+        onKeyDown={onInputKeyDown}
+        onChange={() => {}}
+        value=""
+        onFocus={() => {
+          setIsFocused(true);
+          if (hasStarted && !finishedRef.current) onTypingStateChange?.(true);
+        }}
+        onBlur={() => {
+          setIsFocused(false);
+          onTypingStateChange?.(false); // bring the chrome back while paused
+        }}
         autoFocus
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="off"
         spellCheck={false}
-        tabIndex={0}
       />
 
-      {/* ── Live counter row ── */}
-      <div className="w-full flex items-center justify-between mb-4 px-1">
-        <div className="font-mono text-3xl font-black text-[var(--main-color)] tabular-nums leading-none">
-          {mode === 'time' && <span>{timeLeft}</span>}
-          {mode === 'words' && (
-            <span>
-              {currentWordIndex}
-              <span className="text-[var(--sub-color)] text-lg font-medium">/{wordOption}</span>
+      {/* Live stats */}
+      <div className="w-full flex items-end justify-between mb-5 px-1 h-12 font-mono">
+        <div className="flex items-baseline gap-5">
+          <span
+            className={`text-[2.6rem] leading-none font-bold tabular-nums tracking-tight transition-colors duration-300 ${
+              hasStarted ? 'text-[var(--main-color)]' : 'text-[var(--main-color)]/50'
+            }`}
+          >
+            {counter}
+          </span>
+          <div
+            className={`flex items-baseline gap-4 text-sm tabular-nums transition-all duration-500 ease-[var(--ease-out)] ${
+              hasStarted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
+            }`}
+          >
+            <span className="text-[var(--text-color)]/80">
+              <span className="font-semibold">{liveWpm}</span>
+              <span className="ml-1 text-[var(--sub-color)]">wpm</span>
             </span>
-          )}
-          {mode === 'quote' && hasStarted && (
-            <span className="text-xl">{liveWpm} <span className="text-sm text-[var(--sub-color)] font-medium">wpm</span></span>
-          )}
-          {mode === 'zen' && (
-            <span className="text-xl text-[var(--sub-color)] font-medium">zen</span>
-          )}
-        </div>
-
-        {/* Live WPM (shown during time/words mode while typing) */}
-        {hasStarted && (mode === 'time' || mode === 'words') && (
-          <div className="font-mono text-sm font-semibold text-[var(--sub-color)] tabular-nums">
-            {liveWpm} wpm
+            <span className="text-[var(--text-color)]/80">
+              <span className="font-semibold">{liveAcc}%</span>
+              <span className="ml-1 text-[var(--sub-color)]">acc</span>
+            </span>
           </div>
+        </div>
+        {mode === 'quote' && quoteSource && (
+          <span className="chrome text-xs text-[var(--sub-color)] italic truncate max-w-[50%]">— {quoteSource}</span>
         )}
-
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            initTest();
-          }}
-          className="p-2 rounded-lg hover:bg-[var(--sub-alt-color)] text-[var(--sub-color)] hover:text-[var(--main-color)] transition-all duration-150 active:scale-90"
-          title="Restart (Tab)"
-        >
-          <RotateCcw className="w-4 h-4" />
-        </button>
       </div>
 
-      {/* ── Words display with 3-line window ── */}
+      {/* Words */}
       <div
-        ref={wordsWrapperRef}
-        className="words-container relative w-full overflow-hidden select-none min-h-[120px]"
-        style={{ height: `${Math.max(34, caretH) * 3.5}px` }}
+        className="relative w-full cursor-text"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          inputRef.current?.focus();
+        }}
       >
         <div
-          ref={wordsInnerRef}
-          className="relative flex flex-wrap content-start gap-x-[0.65em] leading-relaxed transition-transform duration-200 ease-out"
-          style={{ fontSize: 'clamp(1.2rem, 2.5vw, 1.75rem)' }}
+          className="words-mask relative w-full overflow-hidden"
+          style={{ height: windowH, minHeight: windowH ? undefined : '9rem' }}
         >
-          {/* Smooth caret inside wordsInnerRef */}
-          {isFocused && caretStyle !== 'off' && (
-            <div
-              style={{
-                transform: `translate3d(${caretX}px, ${caretY}px, 0)`,
-                height: `${caretH}px`,
-                willChange: 'transform',
-              }}
-              className={`absolute top-0 left-0 pointer-events-none z-20 transition-transform duration-75 ease-out ${
-                isCaretMoving ? '' : 'caret-blink'
-              } ${
-                caretStyle === 'line'
-                  ? 'w-[2.5px] rounded-full bg-[var(--caret-color)]'
-                  : caretStyle === 'block'
-                  ? 'w-[0.62em] bg-[var(--caret-color)]/25 rounded-sm'
-                  : caretStyle === 'underline'
-                  ? 'w-[0.62em] border-b-[2.5px] border-[var(--caret-color)]'
-                  : caretStyle === 'box'
-                  ? 'w-[0.62em] border-2 border-[var(--caret-color)] rounded-sm'
-                  : 'hidden'
-              }`}
-            />
-          )}
-
-          {words.map((word, wIdx) => {
-            const isCurrentWord = wIdx === currentWordIndex;
-            const isPastWord = wIdx < currentWordIndex;
-            // Mark whole past-word as error if it has any incorrect letters
-            const wordHasError = isPastWord && word.letters.some(
-              (l) => l.status === 'incorrect' || l.status === 'extra'
-            );
-
-            return (
+          <div key={generation} className="rise">
+          <div
+            ref={innerRef}
+            className={`relative flex flex-wrap content-start gap-x-[0.6em] font-mono leading-[1.65] transition-[transform,filter,opacity] duration-300 ease-[var(--ease-out)] ${
+              isFocused ? '' : 'words-blur'
+            }`}
+            style={{
+              fontSize: 'clamp(1.25rem, 2.3vw, 1.85rem)',
+              transform: `translate3d(0, ${-scrollY}px, 0)`,
+            }}
+          >
+            {caretStyle !== 'off' && (
               <div
-                key={wIdx}
-                ref={isCurrentWord ? activeWordRef : null}
-                className={`relative whitespace-nowrap font-mono py-[0.15em] transition-opacity duration-200 ${
-                  isPastWord ? 'opacity-70' : ''
-                } ${wordHasError ? 'border-b-2 border-[var(--error-color)]/50' : ''}`}
-              >
-                {word.letters.map((letter, lIdx) => {
-                  const isCurrentLetter = isCurrentWord && lIdx === currentLetterIndex;
-                  const isLastLetter = isCurrentWord && lIdx === word.letters.length - 1;
-
-                  return (
-                    <span
-                      key={lIdx}
-                      ref={(el) => {
-                        if (isCurrentLetter) activeLetterRef.current = el;
-                        if (isLastLetter) lastLetterRef.current = el;
-                      }}
-                      className={`inline-block transition-colors duration-50 ${
-                        letter.status === 'correct'
-                          ? 'text-[var(--text-color)]'
-                          : letter.status === 'incorrect'
-                          ? 'text-[var(--error-color)]'
-                          : letter.status === 'extra'
-                          ? 'text-[var(--error-extra-color)] text-[0.85em]'
-                          : isPastWord
-                          ? 'text-[var(--sub-color)]'
-                          : 'text-[var(--sub-color)]'
-                      }`}
-                    >
-                      {letter.char}
-                    </span>
-                  );
-                })}
+                className={`caret ${caretClass} ${isIdle ? 'caret-idle' : ''}`}
+                style={{
+                  transform: `translate3d(${caretX}px, ${caret.y}px, 0)`,
+                  width: caretWidth,
+                  height: caret.h,
+                  opacity: isFocused ? 1 : 0,
+                }}
+              />
+            )}
+            {words.map((w, i) => (
+              <div key={i} className={i === shakeIdx ? 'word-shake' : undefined}>
+                <Word word={w} index={i} isPast={i < wordIdx} />
               </div>
-            );
-          })}
+            ))}
+          </div>
+          </div>
+        </div>
+
+        {/* Focus prompt */}
+        <div
+          className={`absolute inset-0 grid place-items-center transition-all duration-300 ease-[var(--ease-out)] ${
+            isFocused ? 'opacity-0 pointer-events-none scale-[0.98]' : 'opacity-100 scale-100'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)]/90 backdrop-blur-xl text-sm text-[var(--text-color)] shadow-2xl">
+            <MousePointerClick className="w-4 h-4 text-[var(--main-color)]" />
+            Click or press any key to focus
+          </div>
         </div>
       </div>
 
-      {/* Quote source */}
-      {mode === 'quote' && quoteSource && (
-        <div className="w-full text-right text-xs font-mono text-[var(--sub-color)] italic mt-3 pr-1">
-          — {quoteSource}
-        </div>
-      )}
-
-      {/* ── Focus overlay ── */}
-      {!isFocused && (
-        <div className="absolute inset-0 bg-[var(--bg-color)]/85 flex items-center justify-center rounded-xl z-30 blur-enter">
-          <div className="flex flex-col items-center gap-3 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-[var(--sub-alt-color)] border border-[var(--sub-color)]/20 flex items-center justify-center">
-              <svg
-                className="w-6 h-6 text-[var(--main-color)]"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M15.042 21.672L13.684 16.6m0 0l-2.51 2.225.569-9.47 5.227 7.917-3.286-.672zM12 2.25V4.5m5.834.166l-1.591 1.591M20.25 10.5H18M7.757 14.743l-1.59 1.59M6 10.5H3.75m4.007-4.243l-1.59-1.59"
-                />
-              </svg>
-            </div>
-            <p className="font-mono text-sm text-[var(--sub-color)] font-medium">
-              Click here to focus
-            </p>
-          </div>
-        </div>
-      )}
+      {/* Restart */}
+      <div className="chrome chrome-down mt-10 flex flex-col items-center gap-3">
+        <button
+          onClick={() => initTest()}
+          aria-label="Restart test"
+          className="group grid place-items-center w-12 h-12 rounded-2xl text-[var(--sub-color)] hover:text-[var(--text-color)] hover:bg-[var(--surface)] transition-all duration-200 active:scale-90"
+        >
+          <RotateCcw className="w-5 h-5 transition-transform duration-500 ease-[var(--ease-out)] group-hover:-rotate-180" />
+        </button>
+      </div>
     </div>
   );
 };

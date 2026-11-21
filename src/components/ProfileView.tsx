@@ -19,7 +19,6 @@ import {
   Trash2,
   Download,
   Flame,
-  CheckCircle2,
 } from 'lucide-react';
 import { TestResult, UserProfile } from '@/types';
 import {
@@ -52,15 +51,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onUpdateProfile,
   onBackToTest,
 }) => {
-  const [results, setResults] = useState<TestResult[]>([]);
-  const [pbs, setPbs] = useState<Record<string, TestResult>>({});
+  // Only ever rendered on the client (after the user opens the profile).
+  const [results, setResults] = useState<TestResult[]>(() => loadTestResults());
+  const [pbs, setPbs] = useState<Record<string, TestResult>>(() => loadPersonalBests());
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'time' | 'words' | 'quote' | 'zen'>('all');
 
-  React.useEffect(() => {
-    setResults(loadTestResults());
-    setPbs(loadPersonalBests());
-  }, []);
 
   const totalTests = results.length;
   const totalTimeSeconds = results.reduce((acc, curr) => acc + (curr.duration || 0), 0);
@@ -157,12 +153,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const chartPath = chartResults.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${toChartX(i)},${toChartY(pt.wpm)}`).join(' ');
 
   return (
-    <div className="w-full max-w-5xl flex flex-col gap-8 py-6 px-4 font-mono select-none page-enter">
+    <div className="w-full max-w-5xl flex flex-col gap-8 py-6 px-4 font-mono select-none view-enter">
       {/* Top Bar with Back Button */}
       <div className="flex items-center justify-between">
         <button
           onClick={onBackToTest}
-          className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[var(--sub-alt-color)] border border-[var(--sub-color)]/20 text-xs font-semibold text-[var(--sub-color)] hover:text-[var(--text-color)] hover:border-[var(--main-color)]/40 transition-all active:scale-95"
+          className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--line)] text-xs font-semibold text-[var(--sub-color)] hover:text-[var(--text-color)] hover:border-[var(--main-color)]/40 transition-all active:scale-95"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Test (Tab)</span>
@@ -171,7 +167,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={handleExportJson}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--sub-alt-color)] border border-[var(--sub-color)]/20 text-xs text-[var(--sub-color)] hover:text-[var(--text-color)] transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--line)] text-xs text-[var(--sub-color)] hover:text-[var(--text-color)] transition-colors"
             title="Export Profile & Results"
           >
             <Download className="w-3.5 h-3.5" />
@@ -188,22 +184,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* ── Monkeytype-Style Profile Hero Card ── */}
-      <div className="p-6 md:p-8 rounded-3xl bg-[var(--sub-alt-color)]/50 border border-[var(--sub-color)]/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="p-6 md:p-8 rounded-3xl bg-[var(--surface)] border border-[var(--line)] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="flex items-center gap-5">
           {/* Avatar Icon */}
-          <div className="relative w-20 h-20 rounded-2xl bg-[var(--main-color)] text-[var(--bg-color)] flex items-center justify-center shadow-lg shadow-white/5">
+          <div className="relative w-20 h-20 rounded-2xl bg-[var(--main-color)] text-[var(--bg-color)] flex items-center justify-center shadow-lg shadow-[0_10px_30px_-10px_var(--main-color)]">
             <AvatarIcon className="w-10 h-10 stroke-[2.2]" />
-            <span className="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full bg-[var(--bg-color)] border border-[var(--sub-color)]/30 text-[10px] font-bold text-[var(--main-color)]">
+            <span className="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full bg-[var(--bg-color)] border border-[var(--line-strong)] text-[10px] font-bold text-[var(--main-color)]">
               {profile.layout}
             </span>
           </div>
 
           <div className="flex flex-col">
             <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl md:text-3xl font-black text-[var(--text-color)] tracking-tight">
+              <h1 className="text-2xl md:text-3xl font-bold text-[var(--text-color)] tracking-tight">
                 {profile.username}
               </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--sub-color)]/15 border border-[var(--sub-color)]/25 text-[10px] font-bold text-[var(--text-color)]">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--sub-color)]/15 border border-[var(--line-strong)] text-[10px] font-bold text-[var(--text-color)]">
                 <TierIcon className="w-3 h-3 text-[var(--main-color)]" />
                 {tier.title}
               </span>
@@ -227,14 +223,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {/* Goal Meters */}
-        <div className="flex flex-col gap-3 min-w-[200px] w-full md:w-auto p-4 rounded-2xl bg-[var(--bg-color)]/70 border border-[var(--sub-color)]/15">
+        <div className="flex flex-col gap-3 min-w-[200px] w-full md:w-auto p-4 rounded-2xl bg-[var(--bg-color)]/70 border border-[var(--line)]">
           <div className="flex items-center justify-between text-xs font-semibold">
             <span className="text-[var(--sub-color)]">WPM Goal</span>
             <span className="text-[var(--text-color)]">
               {highestWpm} / {profile.targetWpm}
             </span>
           </div>
-          <div className="w-full h-2 rounded-full bg-[var(--sub-alt-color)] border border-[var(--sub-color)]/20 overflow-hidden">
+          <div className="w-full h-2 rounded-full bg-[var(--sub-alt-color)] border border-[var(--line)] overflow-hidden">
             <div
               className="h-full bg-[var(--main-color)] rounded-full transition-all duration-500"
               style={{
@@ -249,7 +245,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {avgAcc}% / {profile.targetAccuracy}%
             </span>
           </div>
-          <div className="w-full h-2 rounded-full bg-[var(--sub-alt-color)] border border-[var(--sub-color)]/20 overflow-hidden">
+          <div className="w-full h-2 rounded-full bg-[var(--sub-alt-color)] border border-[var(--line)] overflow-hidden">
             <div
               className="h-full bg-[var(--text-color)] rounded-full transition-all duration-500"
               style={{
@@ -278,13 +274,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           ].map((stat, idx) => (
             <div
               key={idx}
-              className="p-4 rounded-2xl bg-[var(--sub-alt-color)]/50 border border-[var(--sub-color)]/20 flex flex-col justify-between"
+              className="p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)] flex flex-col justify-between"
             >
               <span className="text-[10px] uppercase tracking-wider text-[var(--sub-color)] font-semibold mb-1">
                 {stat.label}
               </span>
               <span
-                className={`font-mono font-black text-2xl md:text-3xl leading-none mt-1 ${
+                className={`font-mono font-bold text-2xl md:text-3xl leading-none mt-1 ${
                   stat.highlight ? 'text-[var(--main-color)]' : 'text-[var(--text-color)]'
                 }`}
               >
@@ -308,7 +304,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             return (
               <div
                 key={item.key}
-                className="p-4 rounded-2xl bg-[var(--sub-alt-color)]/50 border border-[var(--sub-color)]/20 flex flex-col justify-between"
+                className="p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)] flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between text-xs text-[var(--sub-color)] mb-2">
                   <span className="font-semibold text-[var(--text-color)]">{item.label}</span>
@@ -319,7 +315,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   {pb ? (
                     <>
                       <div className="flex items-baseline gap-1">
-                        <span className="text-3xl font-black text-[var(--main-color)]">
+                        <span className="text-3xl font-bold text-[var(--main-color)]">
                           {pb.wpm}
                         </span>
                         <span className="text-xs text-[var(--sub-color)]">wpm</span>
@@ -349,7 +345,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </h2>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[var(--sub-alt-color)]/40 border border-[var(--sub-color)]/20">
+          <div className="p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)]">
             <svg viewBox={`0 0 ${cW} ${cH}`} className="w-full h-28">
               {/* Reference Grid */}
               <line x1={cPad} y1={cH - cPad} x2={cW - cPad} y2={cH - cPad} stroke="var(--sub-color)" strokeOpacity="0.2" />
@@ -418,14 +414,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {filteredResults.length === 0 ? (
-          <div className="p-8 rounded-2xl bg-[var(--sub-alt-color)]/30 border border-[var(--sub-color)]/20 text-center text-xs text-[var(--sub-color)]">
+          <div className="p-8 rounded-2xl bg-[var(--surface)] border border-[var(--line)] text-center text-xs text-[var(--sub-color)]">
             No typing tests recorded yet. Complete a test to see your history here!
           </div>
         ) : (
-          <div className="rounded-2xl border border-[var(--sub-color)]/20 overflow-x-auto bg-[var(--sub-alt-color)]/20">
+          <div className="rounded-2xl border border-[var(--line)] overflow-x-auto bg-[var(--surface)]">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-[var(--sub-color)]/20 text-[10px] uppercase text-[var(--sub-color)] font-semibold">
+                <tr className="border-b border-[var(--line)] text-[10px] uppercase text-[var(--sub-color)] font-semibold">
                   <th className="py-3 px-4">Mode</th>
                   <th className="py-3 px-4">WPM</th>
                   <th className="py-3 px-4">Accuracy</th>
@@ -439,7 +435,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 {filteredResults.map((r) => (
                   <tr
                     key={r.id}
-                    className="hover:bg-[var(--sub-alt-color)]/50 transition-colors"
+                    className="hover:bg-[var(--surface)] transition-colors"
                   >
                     <td className="py-3 px-4 capitalize font-semibold text-[var(--text-color)]">
                       {r.mode} <span className="text-[var(--sub-color)]">{r.modeConfig}</span>

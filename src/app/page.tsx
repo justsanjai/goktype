@@ -46,7 +46,6 @@ export default function Home() {
   const [numbers, setNumbers] = useState(false);
 
   // Active typing state
-  const [currentChar, setCurrentChar] = useState<string>('');
   const [activeResult, setActiveResult] = useState<TestResult | null>(null);
   const [testKey, setTestKey] = useState(0);
   const [isTyping, setIsTyping] = useState(false);
@@ -56,9 +55,11 @@ export default function Home() {
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
 
-  // Load settings & profile
+  // Load settings & profile from localStorage after hydration (the theme itself is
+  // already applied pre-paint by the inline script in layout.tsx).
   useEffect(() => {
     const loadedSettings = loadSettings();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- client-only storage read
     setSettings(loadedSettings);
     applyThemeToDom(getThemeById(loadedSettings.theme));
     setProfile(loadUserProfile());
@@ -97,133 +98,124 @@ export default function Home() {
     setIsTyping(typing);
   }, []);
 
+  // Focus mode: CSS fades the surrounding chrome while typing.
+  useEffect(() => {
+    document.body.dataset.typing = String(isTyping);
+  }, [isTyping]);
+
+  // Showing the cursor again ends focus mode (as in a native editor).
+  useEffect(() => {
+    if (!isTyping) return;
+    const onMove = (e: MouseEvent) => {
+      if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6) document.body.dataset.typing = 'false';
+    };
+    const onKey = () => {
+      document.body.dataset.typing = 'true';
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [isTyping]);
+
+  const openProfile = useCallback(() => {
+    setActiveView('profile');
+    setIsTyping(false);
+    setActiveResult(null);
+  }, []);
+
+  const resetWith = <T,>(setter: (v: T) => void) => (v: T) => {
+    setter(v);
+    handleResetTest();
+  };
+
+  const viewKey = activeView === 'profile' ? 'profile' : activeResult ? `result-${activeResult.id}` : 'test';
+
   return (
-    <main className="min-h-screen flex flex-col items-center transition-colors duration-300">
-      {/* Header — fades out while typing */}
+    <main className="relative z-10 min-h-screen flex flex-col items-center" data-ready={isClientLoaded}>
       <Header
         settings={settings}
         onUpdateSettings={handleUpdateSettings}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenStats={() => setIsStatsOpen(true)}
         onOpenLeaderboard={() => setIsLeaderboardOpen(true)}
-        onOpenProfile={() => {
-          setActiveView('profile');
-          setIsTyping(false);
-          setActiveResult(null);
-        }}
+        onOpenProfile={openProfile}
         onResetTest={handleResetTest}
-        isTyping={isTyping}
         activeView={activeView}
       />
 
-      {/* ── Main content ── */}
-      <div className="w-full max-w-5xl flex flex-col items-center justify-center flex-1 px-4">
-        {activeView === 'profile' ? (
-          <ProfileView
-            profile={profile}
-            onUpdateProfile={handleUpdateProfile}
-            onBackToTest={() => setActiveView('test')}
-          />
-        ) : activeResult ? (
-          <ResultScreen
-            result={activeResult}
-            onNextTest={handleResetTest}
-            onRepeatTest={handleResetTest}
-          />
-        ) : (
-          <div className="w-full flex flex-col items-center">
-            {/* Mode selector — fades out while typing */}
-            <ModeSelector
-              mode={mode}
-              onSelectMode={(m) => {
-                setMode(m);
-                handleResetTest();
-              }}
-              timeOption={timeOption}
-              onSelectTime={(t) => {
-                setTimeOption(t);
-                handleResetTest();
-              }}
-              wordOption={wordOption}
-              onSelectWord={(w) => {
-                setWordOption(w);
-                handleResetTest();
-              }}
-              quoteLength={quoteLength}
-              onSelectQuoteLength={(l) => {
-                setQuoteLength(l);
-                handleResetTest();
-              }}
-              punctuation={punctuation}
-              onTogglePunctuation={() => {
-                setPunctuation((p) => !p);
-                handleResetTest();
-              }}
-              numbers={numbers}
-              onToggleNumbers={() => {
-                setNumbers((n) => !n);
-                handleResetTest();
-              }}
-              isTyping={isTyping}
+      <div className="w-full max-w-6xl flex flex-col items-center justify-center flex-1 px-5 sm:px-8 py-10 min-h-[70vh]">
+        <div key={viewKey} className="w-full flex flex-col items-center view-enter">
+          {activeView === 'profile' ? (
+            <ProfileView
+              profile={profile}
+              onUpdateProfile={handleUpdateProfile}
+              onBackToTest={() => setActiveView('test')}
             />
+          ) : activeResult ? (
+            <ResultScreen result={activeResult} onNextTest={handleResetTest} onRepeatTest={handleResetTest} />
+          ) : (
+            <div className="w-full flex flex-col items-center gap-12">
+              <ModeSelector
+                mode={mode}
+                onSelectMode={resetWith(setMode)}
+                timeOption={timeOption}
+                onSelectTime={resetWith(setTimeOption)}
+                wordOption={wordOption}
+                onSelectWord={resetWith(setWordOption)}
+                quoteLength={quoteLength}
+                onSelectQuoteLength={resetWith(setQuoteLength)}
+                punctuation={punctuation}
+                onTogglePunctuation={() => {
+                  setPunctuation((p) => !p);
+                  handleResetTest();
+                }}
+                numbers={numbers}
+                onToggleNumbers={() => {
+                  setNumbers((n) => !n);
+                  handleResetTest();
+                }}
+              />
 
-            {/* Core typing engine */}
-            <TypingArea
-              key={testKey}
-              mode={mode}
-              timeOption={timeOption}
-              wordOption={wordOption}
-              quoteLength={quoteLength}
-              punctuation={punctuation}
-              numbers={numbers}
-              soundPack={settings.soundPack}
-              soundVolume={settings.soundVolume}
-              caretStyle={settings.caretStyle}
-              onFinishTest={handleFinishTest}
-              onCurrentCharChange={setCurrentChar}
-              onTypingStateChange={handleTypingStateChange}
-            />
-          </div>
-        )}
+              <TypingArea
+                key={testKey}
+                mode={mode}
+                timeOption={timeOption}
+                wordOption={wordOption}
+                quoteLength={quoteLength}
+                punctuation={punctuation}
+                numbers={numbers}
+                soundPack={settings.soundPack}
+                soundVolume={settings.soundVolume}
+                caretStyle={settings.caretStyle}
+                onFinishTest={handleFinishTest}
+                onTypingStateChange={handleTypingStateChange}
+              />
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* SEO Content & FAQs — accessible & crawlable */}
-      {activeView === 'test' && (
-        <div
-          className={`w-full flex justify-center transition-all duration-500 ${
-            isTyping ? 'opacity-0 pointer-events-none' : 'opacity-100'
-          }`}
-        >
+      {activeView === 'test' && !activeResult && (
+        <div className="chrome chrome-down w-full flex justify-center">
           <SEOContent />
         </div>
       )}
 
-      {/* Footer — fades while typing */}
-      <div
-        className={`w-full flex justify-center transition-all duration-500 ${
-          isTyping ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
-      >
+      <div className="chrome chrome-down w-full flex justify-center">
         <Footer />
       </div>
 
-      {/* Modals */}
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         settings={settings}
         onUpdateSettings={handleUpdateSettings}
       />
-
-      <StatsModal
-        isOpen={isStatsOpen}
-        onClose={() => setIsStatsOpen(false)}
-      />
-
-      <LeaderboardModal
-        isOpen={isLeaderboardOpen}
-        onClose={() => setIsLeaderboardOpen(false)}
-      />
+      <StatsModal isOpen={isStatsOpen} onClose={() => setIsStatsOpen(false)} />
+      <LeaderboardModal isOpen={isLeaderboardOpen} onClose={() => setIsLeaderboardOpen(false)} />
     </main>
   );
 }

@@ -9,9 +9,9 @@ import {
   Settings as SettingsIcon,
   Volume2,
   VolumeX,
-  Crown,
 } from 'lucide-react';
 import { UserSettings } from '@/types';
+import { BrandLogo } from './BrandLogo';
 
 const GithubIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
   <svg
@@ -36,9 +36,34 @@ interface HeaderProps {
   onOpenLeaderboard: () => void;
   onOpenProfile: () => void;
   onResetTest: () => void;
-  isTyping?: boolean;
   activeView?: 'test' | 'profile';
 }
+
+const NavButton: React.FC<{
+  label: string;
+  hint?: string;
+  active?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}> = ({ label, hint, active = false, onClick, children }) => (
+  <button
+    onClick={onClick}
+    aria-label={label}
+    aria-current={active ? 'page' : undefined}
+    className={`group/nav relative grid place-items-center w-10 h-10 rounded-xl transition-all duration-200 active:scale-90 ${
+      active
+        ? 'text-[var(--main-color)] bg-[var(--main-soft)]'
+        : 'text-[var(--sub-color)] hover:text-[var(--text-color)] hover:bg-[var(--surface)]'
+    }`}
+  >
+    {children}
+    {/* tooltip */}
+    <span className="pointer-events-none absolute top-full mt-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--surface-strong)] px-2 py-1 text-[11px] font-medium text-[var(--text-color)] opacity-0 translate-y-1 scale-95 transition-all duration-200 group-hover/nav:opacity-100 group-hover/nav:translate-y-0 group-hover/nav:scale-100 shadow-lg z-50">
+      {label}
+      {hint && <span className="ml-1.5 text-[var(--sub-color)]">{hint}</span>}
+    </span>
+  </button>
+);
 
 export const Header: React.FC<HeaderProps> = ({
   settings,
@@ -48,9 +73,9 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenLeaderboard,
   onOpenProfile,
   onResetTest,
-  isTyping = false,
   activeView = 'test',
 }) => {
+  const soundOn = settings.soundPack !== 'off';
   const toggleSound = () => {
     onUpdateSettings((prev) => ({
       ...prev,
@@ -59,103 +84,46 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header
-      className={`w-full max-w-5xl flex items-center justify-between py-4 px-4 select-none transition-all duration-500 ${
-        isTyping ? 'opacity-0 pointer-events-none -translate-y-2' : 'opacity-100 translate-y-0'
-      }`}
-    >
-      {/* Brand */}
+    <header className="chrome relative z-20 w-full max-w-6xl flex items-center justify-between pt-6 pb-2 px-5 sm:px-8 select-none">
       <button
         onClick={onResetTest}
-        className="group flex items-center gap-2 transition-all duration-200 hover:scale-[1.02] text-left focus:outline-none"
-        title="Home (Typing Test)"
+        className="group text-left rounded-xl"
+        aria-label="GokType home"
       >
-        <div className="relative w-8 h-8 rounded-lg bg-[var(--main-color)] flex items-center justify-center text-[var(--bg-color)] shadow-md shadow-white/5">
-          <Crown className="w-4 h-4 fill-current stroke-current" />
-        </div>
-        <div>
-          <span className="font-mono text-xl font-black tracking-tight text-[var(--text-color)] leading-none">
-            gok<span className="text-[var(--sub-color)] font-normal">type</span>
-          </span>
-        </div>
+        <BrandLogo size="md" showTagline />
       </button>
 
-      {/* Nav */}
-      <nav className="flex items-center gap-0.5">
-        <button
-          onClick={onResetTest}
-          className={`p-2 rounded-lg transition-all duration-150 active:scale-90 ${
-            activeView === 'test'
-              ? 'text-[var(--main-color)] bg-[var(--main-color)]/10 font-bold'
-              : 'text-[var(--sub-color)] hover:text-[var(--main-color)] hover:bg-[var(--sub-alt-color)]'
-          }`}
-          title="Typing Test"
-        >
+      <nav
+        aria-label="Main"
+        className="flex items-center gap-0.5 p-1 rounded-2xl border border-[var(--line)] bg-[var(--surface)] backdrop-blur-xl"
+      >
+        <NavButton label="Type" hint="tab" active={activeView === 'test'} onClick={onResetTest}>
           <Keyboard className="w-[18px] h-[18px]" />
-        </button>
-
-        <button
-          onClick={onOpenLeaderboard}
-          className="p-2 rounded-lg hover:bg-[var(--sub-alt-color)] text-[var(--sub-color)] hover:text-[var(--main-color)] transition-all duration-150 active:scale-90"
-          title="Personal Bests"
-        >
+        </NavButton>
+        <NavButton label="Personal bests" onClick={onOpenLeaderboard}>
           <Trophy className="w-[18px] h-[18px]" />
-        </button>
-
-        <button
-          onClick={onOpenStats}
-          className="p-2 rounded-lg hover:bg-[var(--sub-alt-color)] text-[var(--sub-color)] hover:text-[var(--main-color)] transition-all duration-150 active:scale-90"
-          title="Statistics"
-        >
+        </NavButton>
+        <NavButton label="Statistics" onClick={onOpenStats}>
           <BarChart3 className="w-[18px] h-[18px]" />
-        </button>
-
-        <button
-          onClick={onOpenProfile}
-          className={`p-2 rounded-lg transition-all duration-150 active:scale-90 ${
-            activeView === 'profile'
-              ? 'text-[var(--main-color)] bg-[var(--main-color)]/10 font-bold'
-              : 'text-[var(--sub-color)] hover:text-[var(--main-color)] hover:bg-[var(--sub-alt-color)]'
-          }`}
-          title="Monkeytype Profile & Setup"
-        >
+        </NavButton>
+        <NavButton label="Profile" active={activeView === 'profile'} onClick={onOpenProfile}>
           <User className="w-[18px] h-[18px]" />
-        </button>
+        </NavButton>
 
-        <div className="w-px h-4 bg-[var(--sub-color)]/15 mx-1" />
+        <span className="w-px h-5 bg-[var(--line)] mx-1" />
 
-        <button
-          onClick={toggleSound}
-          className={`p-2 rounded-lg transition-all duration-150 active:scale-90 ${
-            settings.soundPack !== 'off'
-              ? 'text-[var(--main-color)] bg-[var(--main-color)]/10'
-              : 'text-[var(--sub-color)] hover:text-[var(--text-color)] hover:bg-[var(--sub-alt-color)]'
-          }`}
-          title={`Sound: ${settings.soundPack !== 'off' ? settings.soundPack : 'Off'}`}
-        >
-          {settings.soundPack !== 'off' ? (
-            <Volume2 className="w-[18px] h-[18px]" />
-          ) : (
-            <VolumeX className="w-[18px] h-[18px]" />
-          )}
-        </button>
-
-        <button
-          onClick={onOpenSettings}
-          className="p-2 rounded-lg hover:bg-[var(--sub-alt-color)] text-[var(--sub-color)] hover:text-[var(--main-color)] transition-all duration-150 active:scale-90"
-          title="Settings"
-        >
-          <SettingsIcon className="w-[18px] h-[18px]" />
-        </button>
-
-        <div className="w-px h-4 bg-[var(--sub-color)]/15 mx-1" />
-
+        <NavButton label={soundOn ? `Sound: ${settings.soundPack}` : 'Sound off'} active={soundOn} onClick={toggleSound}>
+          {soundOn ? <Volume2 className="w-[18px] h-[18px]" /> : <VolumeX className="w-[18px] h-[18px]" />}
+        </NavButton>
+        <NavButton label="Settings" onClick={onOpenSettings}>
+          <SettingsIcon className="w-[18px] h-[18px] transition-transform duration-500 group-hover/nav:rotate-90" />
+        </NavButton>
         <a
           href="https://github.com/sanjai8173/goktype"
           target="_blank"
           rel="noopener noreferrer"
-          className="p-2 rounded-lg hover:bg-[var(--sub-alt-color)] text-[var(--sub-color)] hover:text-[var(--main-color)] transition-all duration-150 active:scale-90"
-          title="GitHub"
+          aria-label="GitHub"
+          className="hidden sm:grid place-items-center w-10 h-10 rounded-xl text-[var(--sub-color)] hover:text-[var(--text-color)] hover:bg-[var(--surface)] transition-all duration-200 active:scale-90"
         >
           <GithubIcon className="w-[18px] h-[18px]" />
         </a>
