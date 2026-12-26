@@ -109,7 +109,7 @@ export default async function Image() {
               fontSize: 18,
             }}
           >
-            by sanjai8173
+            by justsanjai
           </div>
         </div>
       </div>

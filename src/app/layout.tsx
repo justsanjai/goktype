@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   description:
     'GokType is a sleek, minimalist speed typing test inspired by Monkeytype with authentic mechanical keyboard sound effects, live WPM analysis, and EdClub-style interactive hand and finger guides. 100% free and private.',
   applicationName: 'GokType',
-  authors: [{ name: 'Sanjai Gandhi (sanjai8173)', url: 'https://github.com/sanjai8173' }],
+  authors: [{ name: 'Sanjai Gandhi', url: 'https://github.com/justsanjai' }],
   generator: 'Next.js',
   keywords: [
     'typing test',
@@ -83,7 +83,7 @@ export const metadata: Metadata = {
     title: 'GokType — Minimalist Speed Typing Test & EdClub Finger Trainer',
     description:
       'Minimalist Monkeytype clone with tactile mechanical keyboard audio and interactive EdClub finger position guides.',
-    creator: '@sanjai8173',
+    creator: '@SANJAI_GANDHI_0',
   },
   icons: {
     icon: '/favicon.ico',
@@ -116,7 +116,7 @@ export default function RootLayout({
     author: {
       '@type': 'Person',
       name: 'Sanjai Gandhi',
-      url: 'https://github.com/sanjai8173',
+      url: 'https://github.com/justsanjai',
     },
   };
 

@@ -11,17 +11,17 @@ export const Footer: React.FC = () => {
         <span>
           crafted by{' '}
           <a
-            href="https://github.com/sanjai8173"
+            href="https://github.com/justsanjai"
             target="_blank"
             rel="noopener noreferrer"
             className="text-[var(--text-color)]/70 hover:text-[var(--main-color)] transition-colors"
           >
-            sanjai8173
+            justsanjai
           </a>
         </span>
         <span className="opacity-40">·</span>
         <a
-          href="https://github.com/sanjai8173/goktype"
+          href="https://github.com/justsanjai/goktype"
           target="_blank"
           rel="noopener noreferrer"
           className="hover:text-[var(--main-color)] transition-colors"

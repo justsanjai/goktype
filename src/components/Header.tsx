@@ -119,7 +119,7 @@ export const Header: React.FC<HeaderProps> = ({
           <SettingsIcon className="w-[18px] h-[18px] transition-transform duration-500 group-hover/nav:rotate-90" />
         </NavButton>
         <a
-          href="https://github.com/sanjai8173/goktype"
+          href="https://github.com/justsanjai/goktype"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="GitHub"
