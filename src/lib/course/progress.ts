@@ -1,7 +1,9 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import type { KeyStat, Score } from './engine.ts';
+import { PASS_ACCURACY, type KeyStat, type Score } from './engine.ts';
+import { strokeFor } from './keyboard.ts';
+import type { FingerName } from '../../types';
 import { PROGRESS_KEY } from '../storage/keys.ts';
 import { ALL_CHARS, COURSE, LESSONS, STAGES, TOPIC_STAGES, type Lesson } from './curriculum.ts';
 
@@ -276,6 +278,51 @@ export function practiceChars(p: CourseProgress): string {
 
 /** Seconds of practice today. */
 export const secondsToday = (p: CourseProgress): number => p.days[dayKey(new Date())] ?? 0;
+
+export interface Span {
+  seconds: number;
+  /** Days with any practice. */
+  days: number;
+  /** Fastest accurate check, or 0. */
+  best: number;
+}
+
+/** Practice over `length` days, the last of them `ago` days before today. */
+export function span(p: CourseProgress, length: number, ago = 0, today = new Date()): Span {
+  const keys = Array.from({ length }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() - ago - i);
+    return dayKey(d);
+  });
+  const practised = keys.map((k) => p.days[k] ?? 0).filter((s) => s > 0);
+  return {
+    seconds: practised.reduce((a, b) => a + b, 0),
+    days: practised.length,
+    best: Math.max(0, ...p.checks.filter((c) => keys.includes(c.day) && c.accuracy >= PASS_ACCURACY).map((c) => c.wpm)),
+  };
+}
+
+export interface FingerStat {
+  finger: FingerName;
+  presses: number;
+  /** Misses in every 100 presses. */
+  missed: number;
+  /** Average milliseconds for its letters, or 0 when it has too few. */
+  ms: number;
+}
+
+export const FINGERS: FingerName[] = ['left-pinky', 'left-ring', 'left-middle', 'left-index', 'right-index', 'right-middle', 'right-ring', 'right-pinky'];
+
+/** How each finger does, from the left little finger to the right one. */
+export const byFinger = (p: CourseProgress): FingerStat[] =>
+  FINGERS.map((finger) => {
+    const own = Object.entries(p.keys).filter(([c]) => strokeFor(c)?.key.finger === finger);
+    const presses = own.reduce((n, [, s]) => n + s.hits + s.misses, 0);
+    const misses = own.reduce((n, [, s]) => n + s.misses, 0);
+    const letters = own.filter(([c]) => isLetter(c)).map(([, s]) => s);
+    const timed = letters.reduce((n, s) => n + s.timed, 0);
+    return { finger, presses, missed: presses ? (misses / presses) * 100 : 0, ms: timed >= 10 ? Math.round(meanMs(letters)) : 0 };
+  });
 
 /** Days practised in a row, ending today or yesterday. */
 export function streak(p: CourseProgress, today = new Date()): number {

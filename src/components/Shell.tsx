@@ -14,7 +14,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 /** A page's opening: its name, one line about it, and sometimes something beside them. */
 export const PageTitle: React.FC<{ title: string; lead?: React.ReactNode; children?: React.ReactNode }> = ({ title, lead, children }) => (
   <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 pb-10 pt-10 sm:pt-14">
-    <div className="max-w-2xl">
+    <div className="max-w-3xl">
       <h1 className="title-lg">{title}</h1>
       {lead && <p className="lead mt-3">{lead}</p>}
     </div>

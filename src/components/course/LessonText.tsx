@@ -118,7 +118,7 @@ export const LessonText: React.FC<LessonTextProps> = ({ tiles, run, pace, wrong 
         lineHeight,
         fontSize: isCode
           ? `min(${1.9 * scale}rem, ${2.75 * scale}dvh, calc((100vw - 5rem) / ${cols + 4} / 0.61))`
-          : `min(${2.6 * scale}rem, ${3.6 * scale}dvh, calc((100vw - 2.5rem) / ${Math.max(cols, phone ? 22 : 30)} / 0.74))`,
+          : `min(${2.6 * scale}rem, ${3.3 * scale}dvh, calc((100vw - 2.5rem) / ${Math.max(cols, phone ? 22 : 30)} / 0.74))`,
       }}
     >
       <div className="overflow-hidden" style={{ height: `${visible * lineHeight}em` }}>

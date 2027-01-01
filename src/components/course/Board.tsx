@@ -22,8 +22,8 @@ const EXTRA: Extra[] = [
   ['ArrowRight', '→', 17.4, 5.25],
 ];
 
-const NAMES: Record<string, string> = { MetaLeft: 'win', MetaRight: 'win', Space: '', ContextMenu: '' };
-const MAC_NAMES: Record<string, string> = { MetaLeft: 'cmd', MetaRight: 'cmd', AltLeft: 'option', AltRight: 'option' };
+const NAMES: Record<string, string> = { Backspace: 'backspace', MetaLeft: 'win', MetaRight: 'win', Space: '', ContextMenu: '' };
+const MAC_NAMES: Record<string, string> = { Backspace: 'delete', MetaLeft: 'cmd', MetaRight: 'cmd', AltLeft: 'option', AltRight: 'option' };
 
 const Cap: React.FC<{ x: number; y: number; w: number; lit: boolean; label: string }> = ({ x, y, w, lit, label }) => (
   <g>
