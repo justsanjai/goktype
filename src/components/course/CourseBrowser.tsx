@@ -8,6 +8,7 @@ import { strokeFor } from '@/lib/course/keyboard';
 import { lessonParts } from '@/lib/course/parts';
 import { currentLesson, isUnlocked, openStage, starsFor, type CourseProgress } from '@/lib/course/progress';
 import { Bar } from '../ui/Meter';
+import { Segmented } from '../ui/Segmented';
 import { Board } from './Board';
 import { KIND, LessonCap } from './LessonCap';
 import { Stars } from './Stars';
@@ -71,9 +72,16 @@ export const CourseBrowser: React.FC<{ progress: CourseProgress | null }> = ({ p
   const next = currentLesson(progress);
   const [chosen, setChosen] = useState<string | null>(null);
   const stage = STAGES.find((s) => s.id === (chosen ?? next.stageId))!;
+  const showTopics = TOPIC_STAGES.includes(stage);
   const passed = passedIn(stage, progress);
   const reachable = stage.lessons.some((l) => isUnlocked(progress, l));
   const panel = useRef<HTMLDivElement>(null);
+
+  const show = (stageId: string) => {
+    setChosen(stageId);
+    // Further down the page, the chosen lessons would start off screen.
+    if (panel.current && panel.current.getBoundingClientRect().top < 0) panel.current.scrollIntoView();
+  };
 
   const stageButton = (s: Stage) => {
     const n = passedIn(s, progress);
@@ -81,11 +89,7 @@ export const CourseBrowser: React.FC<{ progress: CourseProgress | null }> = ({ p
     return (
       <li key={s.id} className="shrink-0 snap-start">
         <button
-          onClick={() => {
-            setChosen(s.id);
-            // Further down a long list, the chosen lessons would start off screen.
-            if (panel.current && panel.current.getBoundingClientRect().top < 0) panel.current.scrollIntoView();
-          }}
+          onClick={() => show(s.id)}
           aria-pressed={s.id === stage.id}
           className="flex min-h-11 w-full items-center justify-between gap-4 whitespace-nowrap rounded-full bg-[var(--surface)] px-4 text-left text-[15px] font-medium text-[var(--sub-color)] transition-colors hover:text-[var(--text-color)] aria-pressed:bg-[var(--main-soft)] aria-pressed:text-[var(--main-color)] md:rounded-2xl md:bg-transparent md:hover:bg-[var(--surface)] md:aria-pressed:bg-[var(--main-soft)]"
         >
@@ -104,17 +108,38 @@ export const CourseBrowser: React.FC<{ progress: CourseProgress | null }> = ({ p
 
   return (
     <section className="wrap pt-12" aria-labelledby="course-title">
-      <h2 id="course-title" className="title-lg mb-7">
-        The course
-      </h2>
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+        <div>
+          <h2 id="course-title" className="title-lg">
+            {showTopics ? 'Topics' : 'The course'}
+          </h2>
+          <p className="mt-1.5 text-[var(--sub-color)]">{showTopics ? 'Parts of the job, open from the start. Take them in any order.' : 'Nine stages, from two keys to real code.'}</p>
+        </div>
+        <Segmented
+          label="Which lessons to show"
+          value={showTopics ? 'topics' : 'course'}
+          onChange={(v) => setChosen(v === 'course' ? null : TOPIC_STAGES[0].id)}
+          options={[
+            { value: 'course', label: 'Course' },
+            { value: 'topics', label: 'Topics' },
+          ]}
+        />
+      </div>
       <div className="grid items-start gap-5 md:grid-cols-[17rem_1fr] lg:grid-cols-[19rem_1fr]">
-        <ol className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0">
-          {COURSE_STAGES.map(stageButton)}
-          <li className="hidden px-4 pb-2 pt-6 text-sm text-[var(--sub-color)] md:block">
-            Topics, in any order
-          </li>
-          {TOPIC_STAGES.map(stageButton)}
-        </ol>
+        <div className="min-w-0 md:sticky md:top-20">
+          <ol className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0">
+            {(showTopics ? TOPIC_STAGES : COURSE_STAGES).map(stageButton)}
+          </ol>
+          {!showTopics && (
+            <div className="card mt-5 hidden p-6 md:block">
+              <p className="font-medium">Learn by topic</p>
+              <p className="mt-1 text-[15px] text-[var(--sub-color)]">{TOPIC_STAGES.length} parts of the job, such as the terminal, React and interview problems.</p>
+              <button onClick={() => show(TOPIC_STAGES[0].id)} className="mt-4 font-medium text-[var(--main-color)]">
+                Browse topics
+              </button>
+            </div>
+          )}
+        </div>
 
         <div ref={panel} className="card scroll-mt-20 p-4 sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-3 pb-5 pt-2">

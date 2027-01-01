@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Award } from 'lucide-react';
 import { GOOD_ACCURACY, PASS_ACCURACY, type Score } from '@/lib/course/engine';
@@ -9,9 +9,11 @@ import { progressNow, secondsToday } from '@/lib/course/progress';
 import { useSettings } from '@/lib/storage/useSettings';
 import { homeOf, type LessonOutcome } from './LessonPlayer';
 import { Bar } from '../ui/Meter';
+import { Segmented } from '../ui/Segmented';
 import { Figures } from './Figures';
 import { KeyMap } from './KeyMap';
 import { Stars } from './Stars';
+import { WordChart } from './WordChart';
 
 interface LessonResultProps {
   lesson: Lesson;
@@ -19,7 +21,7 @@ interface LessonResultProps {
   onRepeat: () => void;
 }
 
-const HEADLINES = ['Not yet. Slow down a little.', 'Passed', 'Accurate work', 'Perfect run'];
+const HEADLINES = ['Not yet. Slow down a little.', 'Passed', 'Accurate work', 'Excellent'];
 
 function advice(score: Score, goal: number): string {
   if (score.accuracy < PASS_ACCURACY) return `You need ${PASS_ACCURACY}% accuracy to pass. Press each key only when you are sure of it.`;
@@ -40,7 +42,7 @@ function checkAdvice({ score, before }: LessonOutcome): string {
 }
 
 export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onRepeat }) => {
-  const { score, keys, next, verdict, milestones, rest } = outcome;
+  const { score, keys, words, next, verdict, milestones, rest } = outcome;
   const isCheck = !!lesson.seconds;
   const passed = score.stars > 0 || isCheck || !!verdict;
   // The next plan step can be another round of this same practice, which a link would not restart.
@@ -58,7 +60,8 @@ export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onR
     mainRef.current = el;
   };
 
-  const missed = Object.values(keys).filter((s) => s.misses > 0);
+  const missed = Object.values(keys).some((s) => s.misses > 0);
+  const [view, setView] = useState<'keys' | 'words'>(missed || !words.slowest.length ? 'keys' : 'words');
 
   const forward =
     passed &&
@@ -94,7 +97,7 @@ export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onR
           ))}
           {!isCheck && !verdict && <Stars count={score.stars} size="w-16 h-16" animate />}
           <div>
-            <h2 className="title-lg">{verdict ? verdict.headline : isCheck ? `${score.wpm} words a minute` : newBest && lesson.keepBest ? 'New best' : HEADLINES[score.stars]}</h2>
+            <h2 className="title-lg">{verdict ? verdict.headline : isCheck ? `${score.wpm} words a minute` : newBest && lesson.keepBest ? 'New best' : score.accuracy === 100 && score.stars === 3 ? 'Perfect run' : HEADLINES[score.stars]}</h2>
             <p className="lead mx-auto mt-3 max-w-xl">{verdict ? verdict.message : isCheck ? checkAdvice(outcome) : advice(score, lesson.goalWpm)}</p>
           </div>
           <Figures className="justify-center" items={figures} />
@@ -114,8 +117,21 @@ export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onR
         </div>
 
         <div className="card flex flex-col justify-center p-6 sm:p-8 lg:col-start-2">
-          <h3 className="title-sm mb-4">{missed.length ? 'Keys to watch' : 'No key missed'}</h3>
-          <KeyMap keys={keys} />
+          <div className="mb-5 flex min-h-11 items-center justify-between gap-4">
+            <h3 className="title-sm">{view === 'words' ? 'Slowest words' : missed ? 'Keys to watch' : 'No key missed'}</h3>
+            {words.slowest.length > 0 && (
+              <Segmented
+                label="What to show"
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: 'words', label: 'Words' },
+                  { value: 'keys', label: 'Keys' },
+                ]}
+              />
+            )}
+          </div>
+          {view === 'words' ? <WordChart speeds={words} /> : <KeyMap keys={keys} />}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:col-start-2">

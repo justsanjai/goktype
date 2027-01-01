@@ -199,7 +199,7 @@ const Trainer: React.FC<{ set: ShortcutSet; onRepeat: () => void }> = ({ set, on
           </p>
           <p className="hidden text-[var(--sub-color)] [@media(hover:none)]:block">You need a keyboard connected for this one.</p>
           </div>
-          <div className="w-full max-w-[min(72rem,138dvh)] rounded-3xl bg-[var(--surface)] p-3 sm:p-5">
+          <div className="w-full max-w-[min(72rem,126dvh)] rounded-3xl bg-[var(--surface)] p-3 sm:p-5">
             <Board full mac={mac} lit={new Set(hidden ? [] : codesOf(strokes[Math.min(stroke, strokes.length - 1)]))} />
           </div>
         </div>

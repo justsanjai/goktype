@@ -26,6 +26,7 @@ Thirteen topics are open from the start: terminal, Git, web pages, data and APIs
 - **Lifelike hands:** 3D hands bend at every joint to put the right fingertip on the next key, and the opposite little finger holds Shift. Choose from four skin tones. You can hide the hands or the keyboard once you no longer need them.
 - **Which finger?** [Press any key](https://typing.gokgok.in/fingers) and watch the hand that takes it. In lessons, you can choose to blank the keys you already know.
 - **Stars:** one for passing (85% accuracy), two for 95% accuracy, three for also reaching the speed goal. Passing opens the next lesson.
+- **Results:** the words that were slower than your average, and a keyboard that shows which keys you missed.
 - **Skip ahead:** choose "Start here" on any stage, or take the [start check](https://typing.gokgok.in/start). It measures letters, punctuation, numbers and symbols in about two minutes and opens the stage that fits.
 - **Progress:** speed over time, a calendar of practice days, a map of the keys you miss, your slowest letter pairs, how each finger does, this week against the last, and milestones.
 - **Search:** press `Ctrl` + `K` (`⌘` + `K` on a Mac) to jump to any lesson, practice round or page.
