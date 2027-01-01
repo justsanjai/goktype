@@ -59,7 +59,7 @@ function wordParts(known: string, rnd: Random): Part[] {
   const eight = sample([...sample(keywords, 5, rnd), ...sample(common, 3, rnd)], 8, rnd);
   return [
     { title: 'Make it automatic', tip: 'Three times each. By the third, type the word as one movement.', text: repeat(eight, 3) },
-    { title: 'Same words, mixed', tip: 'Stay ahead of the amber marker.', text: sample([...eight, ...eight], 16, rnd).join(' ') },
+    { title: 'Same words, mixed', tip: 'Stay ahead of the marker.', text: sample([...eight, ...eight], 16, rnd).join(' ') },
     {
       title: 'Fresh words',
       tip: 'Read one word ahead while your fingers finish the current one.',
@@ -124,7 +124,7 @@ function keyParts(weak: string[], known: string, rnd: Random): Part[] {
 const sprintParts = (lines: string[], join: string): Part[] =>
   lines.flatMap((line, i) => [
     { title: `Sprint ${i + 1}, accurately`, tip: 'First time: no mistakes, any speed.', text: line, unpaced: true },
-    { title: `Sprint ${i + 1}, faster`, tip: 'Again, twice. Stay ahead of the amber marker.', text: line + join + line },
+    { title: `Sprint ${i + 1}, faster`, tip: 'Again, twice. Stay ahead of the marker.', text: line + join + line },
   ]);
 
 /** Practice made for one person: their pace, their weak keys and the keys they have learned. */
@@ -158,12 +158,12 @@ export function practiceLesson(id: PracticeId, { round, pace, weak, known }: Pra
     case 'pairs':
       return { ...base, kind: 'words', tip: 'Speed comes from rolling through common pairs.', parts: pairParts(known, rnd) };
     case 'words':
-      return { ...base, kind: 'words', tip: 'Stay ahead of the amber marker.', parts: wordParts(known, rnd) };
+      return { ...base, kind: 'words', tip: 'Stay ahead of the marker.', parts: wordParts(known, rnd) };
     case 'combos':
-      return { ...base, kind: 'text', tip: 'Stay ahead of the amber marker.', parts: comboParts(known, rnd) };
+      return { ...base, kind: 'text', tip: 'Stay ahead of the marker.', parts: comboParts(known, rnd) };
     case 'phrases':
-      return { ...base, kind: 'text', known: ALL_CHARS, tip: 'Stay ahead of the amber marker.', parts: sprintParts(sample(SENTENCES, 3, rnd), ' ') };
+      return { ...base, kind: 'text', known: ALL_CHARS, tip: 'Stay ahead of the marker.', parts: sprintParts(sample(SENTENCES, 3, rnd), ' ') };
     case 'code':
-      return { ...base, kind: 'code', tip: 'Stay ahead of the amber marker.', parts: sprintParts(sample(typeableCode.length >= 8 ? typeableCode : CODE_LINES, 3, rnd), '\n') };
+      return { ...base, kind: 'code', tip: 'Stay ahead of the marker.', parts: sprintParts(sample(typeableCode.length >= 8 ? typeableCode : CODE_LINES, 3, rnd), '\n') };
   }
 }

@@ -6,7 +6,9 @@ import { KEYS, strokeFor } from '../src/lib/course/keyboard.ts';
 import { fixPart, layoutText, lessonParts, TILES, wordsFor } from '../src/lib/course/parts.ts';
 import { DAYS, actionAfter, nextStep, planStepFor } from '../src/lib/course/plan.ts';
 import { PRACTICE_IDS, practiceLesson } from '../src/lib/course/practice.ts';
+import { cleanCode, codeParts } from '../src/lib/course/ownCode.ts';
 import { practiceChars, weakKeys, type CourseProgress } from '../src/lib/course/progress.ts';
+import { LANGUAGES, snippetKey } from '../src/lib/course/snippets.ts';
 
 const typeAll = (text: string, msPerKey: number, wrongAt: number[] = []) => {
   let run = startRun(text);
@@ -211,4 +213,43 @@ test('the plan can be followed from the first check to the goal', () => {
   }
   assert.equal(nextStep(p), null);
   assert.deepEqual([...days], [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+});
+
+test('every library snippet can be typed and fits the screen', () => {
+  const ids = LANGUAGES.flatMap((l) => l.snippets.map((s) => snippetKey(l, s)));
+  assert.equal(new Set(ids).size, ids.length);
+  for (const l of LANGUAGES) {
+    assert.ok(l.snippets.length >= 4, l.id);
+    for (const s of l.snippets) {
+      const at = `${l.id}/${s.id}`;
+      for (const c of s.text) assert.ok(c === '\n' || c === ' ' || ALL_CHARS.includes(c), `${at} has ${JSON.stringify(c)}`);
+      for (const line of s.text.split('\n')) {
+        assert.ok(line.length <= 66, `${at}: ${line}`);
+        assert.equal(line, line.trimEnd(), at);
+      }
+      assert.ok(!s.text.startsWith(' '), at);
+    }
+  }
+});
+
+test('pasted code is cleaned into something typeable', () => {
+  assert.equal(cleanCode('\r\n\tconst a = “hi”;\r\n\r\n\r\n\t\treturn a… // ☃\t \n\n'), 'const a = "hi";\n\n  return a... //');
+  assert.equal(cleanCode(' \n\t\n☃'), '');
+});
+
+test('long code is cut into steps that keep every line', () => {
+  const text = Array.from({ length: 47 }, (_, i) => (i % 9 === 8 ? '' : `${' '.repeat((i % 4) * 2)}line${i}();`)).join('\n');
+  const parts = codeParts(text);
+  assert.ok(parts.length >= 5);
+  const typed = (t: string) => t.split('\n').map((l) => l.trim()).filter(Boolean);
+  assert.deepEqual(parts.flatMap((p) => typed(p.text)), typed(text));
+  for (const p of parts) assert.ok(p.text.trim() && p.text.split('\n').length <= 12);
+});
+
+test('indentation at the start of a text is skipped and not counted', () => {
+  let run = startRun('  a');
+  assert.equal(run.pos, 2);
+  run = press(run, 'a', 0);
+  assert.ok(isDone(run));
+  assert.deepEqual(Object.keys(keyStats(run)), ['a']);
 });

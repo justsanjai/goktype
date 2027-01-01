@@ -56,6 +56,9 @@ const StepBar: React.FC<{ parts: Part[]; index: number; done: number }> = ({ par
   </div>
 );
 
+/** The page a lesson was opened from. */
+export const homeOf = (lesson: Lesson): string => lesson.home ?? (lesson.number ? '/' : '/practice');
+
 export interface LessonOutcome {
   score: Score;
   keys: Record<string, KeyStat>;
@@ -140,10 +143,10 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
 
     const score = scoreRuns(runs, lesson.goalWpm, lesson.seconds);
     const before = progressNow();
-    if (lesson.number) recordLesson(lesson, score);
+    if (lesson.number || lesson.keepBest) recordLesson(lesson, score);
     // A check always counts. Other practice has to be accurate enough to be worth anything.
     else recordPractice(lesson, score, score.stars || lesson.seconds ? planStepFor(before, lesson.id) : null);
-    setOutcome({ score, keys: keyStats(...runs), next: actionAfter(before, progressNow(), lesson), before });
+    setOutcome({ score, keys: keyStats(...runs), next: lesson.then ?? actionAfter(before, progressNow(), lesson), before });
 
     const repair = lesson.seconds || !lesson.known.includes(' ') ? null : fixPart(parts, runs);
     if (repair) {
@@ -181,6 +184,9 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
     // Once per finish: later changes to sound settings should not replay it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished]);
+
+  // Confetti is drawn over the whole window, so it would carry on over the next page.
+  useEffect(() => () => void confetti.reset(), []);
 
   const finishRef = useRef(finishPart);
   useEffect(() => {
@@ -225,7 +231,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
   }, [finished]);
 
   const target = finished ? null : (run.text[run.pos] ?? null);
-  const home = lesson.number ? '/' : '/practice';
+  const home = homeOf(lesson);
   const showKeyboard = settings.lessonKeyboard;
   const showHands = settings.lessonHands;
   const secondsLeft = lesson.seconds ? Math.ceil(lesson.seconds - elapsed / 1000) : 0;

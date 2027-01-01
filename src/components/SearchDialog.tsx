@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { CornerDownLeft, Search } from 'lucide-react';
 import { LESSONS, STAGES } from '@/lib/course/curriculum';
 import { PRACTICE, PRACTICE_IDS } from '@/lib/course/practice';
+import { LANGUAGES } from '@/lib/course/snippets';
 import { currentLesson, isUnlocked, useProgress, type CourseProgress } from '@/lib/course/progress';
 import { Modal } from './ui/Modal';
 
@@ -26,6 +27,14 @@ const PAGES: Item[] = [
 
 const PRACTICE_ITEMS: Item[] = PRACTICE_IDS.map((id) => ({ title: PRACTICE[id], href: `/practice/${id}`, group: 'Practice' }));
 
+const CODE_ITEMS: Item[] = [
+  { title: 'Your own code', href: '/code/own', group: 'Practice', more: 'paste file custom' },
+  ...LANGUAGES.flatMap((l) => [
+    { title: `${l.title} code`, href: `/code/${l.id}`, group: 'Code library', more: 'snippets' },
+    ...l.snippets.map((s) => ({ title: s.title, href: `/code/${l.id}/${s.id}`, group: l.title, more: 'code snippet' })),
+  ]),
+];
+
 const STAGE_TITLES = new Map(STAGES.map((s) => [s.id, s.title]));
 const LESSON_ITEMS = LESSONS.map((lesson) => ({
   lesson,
@@ -44,7 +53,7 @@ function find(query: string, progress: CourseProgress | null): Item[] {
     return [LESSON_ITEMS[next.number - 1].item, ...PAGES, ...PRACTICE_ITEMS.slice(0, 3)];
   }
   // Locked lessons are left out, because opening one would skip what it builds on.
-  const all = [...PAGES, ...PRACTICE_ITEMS, ...LESSON_ITEMS.filter(({ lesson }) => isUnlocked(progress, lesson)).map((l) => l.item)];
+  const all = [...PAGES, ...PRACTICE_ITEMS, ...LESSON_ITEMS.filter(({ lesson }) => isUnlocked(progress, lesson)).map((l) => l.item), ...CODE_ITEMS];
   const rank = (i: Item) => (i.title.toLowerCase().startsWith(words[0]) ? 0 : i.title.toLowerCase().includes(words[0]) ? 1 : 2);
   return all
     .filter((i) => words.every((w) => `${i.title} ${i.group} ${i.more ?? ''}`.toLowerCase().includes(w)))
