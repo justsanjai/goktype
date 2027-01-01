@@ -328,6 +328,7 @@ input[type='range']::-moz-range-thumb {
   transition: fill 0.08s linear;
 }
 
+.kb-key[data-soft] { fill: var(--main-soft); }
 .kb-key[data-active] {
   transition: none;
   fill: var(--main-color);

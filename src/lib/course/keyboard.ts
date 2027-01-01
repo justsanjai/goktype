@@ -135,6 +135,28 @@ export const fingerLabel = (finger: FingerName): string => {
   return name === 'thumb' ? `${hand} thumb` : `${hand} ${name === 'pinky' ? 'little' : name} finger`;
 };
 
+const HOME_ROW: Partial<Record<FingerName, string>> = {
+  'left-pinky': 'KeyA', 'left-ring': 'KeyS', 'left-middle': 'KeyD', 'left-index': 'KeyF',
+  'right-index': 'KeyJ', 'right-middle': 'KeyK', 'right-ring': 'KeyL', 'right-pinky': 'Semicolon',
+};
+
+/** Every key one finger takes. */
+export const fingerOf = (finger: FingerName): ReadonlySet<string> => new Set(KEYS.filter((k) => k.finger === finger).map((k) => k.code));
+
+/** How the finger gets to a key from where it rests, in a sentence. */
+export function reachOf(key: Key): string {
+  const home = KEY_BY_CODE.get(HOME_ROW[key.finger] ?? '');
+  if (!home) return 'It rests on this key.';
+  if (home === key) return 'This is where it rests.';
+  const from = home.base === ';' ? 'the semicolon' : home.base.toUpperCase();
+  const rows = home.row - key.row;
+  if (rows === 0) {
+    const outwards = key.finger.startsWith('left') ? key.x < home.x : key.x > home.x;
+    return `Reach sideways from ${from}, ${outwards ? 'away from' : 'towards'} the middle.`;
+  }
+  return `Reach ${Math.abs(rows) === 2 ? 'two rows' : 'one row'} ${rows > 0 ? 'up' : 'down'} from ${from}, then come back.`;
+}
+
 export const charName = (char: string): string =>
   char === ' ' ? 'Space' : char === '\n' ? 'Enter' : char;
 

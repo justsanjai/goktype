@@ -24,6 +24,7 @@ Ten topics are open from the start: terminal, Git, web pages, data and APIs, alg
 
 - **Step by step:** each lesson moves from the new keys on their own, to reaches, to mixed keys, to real words or code. A last step repeats the words you missed or paused on.
 - **Lifelike hands:** 3D hands bend at every joint to put the right fingertip on the next key, and the opposite little finger holds Shift. Choose from four skin tones. You can hide the hands or the keyboard once you no longer need them.
+- **Which finger?** [Press any key](https://typing.gokgok.in/fingers) and watch the hand that takes it. In lessons, you can choose to blank the keys you already know.
 - **Stars:** one for passing (85% accuracy), two for 95% accuracy, three for also reaching the speed goal. Passing opens the next lesson.
 - **Skip ahead:** choose "Start here" on any stage, or take the [start check](https://typing.gokgok.in/start). It measures letters, punctuation, numbers and symbols in about two minutes and opens the stage that fits.
 - **Progress:** speed over time, a calendar of practice days, a map of the keys you miss, how each finger does, this week against the last, and milestones.
@@ -99,6 +100,7 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 and three.js. Ther
 | `src/components/course/KeyboardHands.tsx` | On-screen keyboard |
 | `src/lib/hands/` | 3D hands: joint movement (`rig.ts`), skin (`skin.ts`) and drawing (`scene.ts`) |
 | `src/components/course/LessonPlayer.tsx` | The lesson screen |
+| `src/components/course/FingerGuide.tsx` | The "Which finger?" page |
 | `src/components/TypingArea.tsx` | The typing test |
 | `src/lib/sound/` | Sound playback |
 | `src/lib/constants/` | Test word lists and themes |

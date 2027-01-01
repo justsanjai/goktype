@@ -114,6 +114,8 @@ export interface UserSettings {
   /** Guides on the lesson screen. */
   lessonHands: boolean;
   lessonKeyboard: boolean;
+  /** Leave keys blank once they are typed right almost every time. */
+  hideKnown: boolean;
   skinTone: SkinTone;
   /** Size of the text to type in lessons. */
   textSize: TextSize;

@@ -48,7 +48,7 @@ const Row: React.FC<{ label: string; hint?: string; stack?: boolean; children: R
   </div>
 );
 
-const Toggle: React.FC<{ label: string; hint?: string; setting: 'lessonKeyboard' | 'lessonHands' | 'testGuide' }> = ({ label, hint, setting }) => {
+const Toggle: React.FC<{ label: string; hint?: string; setting: 'lessonKeyboard' | 'lessonHands' | 'hideKnown' | 'testGuide' }> = ({ label, hint, setting }) => {
   const on = useSettings()[setting];
   return (
     <label className="block cursor-pointer">
@@ -174,6 +174,7 @@ export const SettingsModal: React.FC<{ isOpen: boolean; onClose: () => void }> =
 
       <Group title="Lessons">
         <Toggle setting="lessonKeyboard" label="Keyboard" hint="Shows the key to press next" />
+        <Toggle setting="hideKnown" label="Blank the keys I know" hint="Hides a letter once you type it right 95% of the time" />
         <Toggle setting="lessonHands" label="Hands" hint="Shows the finger that reaches for it" />
         <Row label="Skin tone">
           <div role="group" aria-label="Skin tone" className="flex gap-2.5">

@@ -24,6 +24,10 @@ interface KeyboardHandsProps {
   demo?: boolean;
   /** Hands that hide the keys under them, for showing rather than teaching. */
   solid?: boolean;
+  /** Codes of keys to tint, as a group that belongs together. */
+  soft?: ReadonlySet<string>;
+  /** Makes the keys clickable. */
+  onPick?: (char: string) => void;
   /** Largest height to take, as a CSS length. */
   maxHeight?: string;
   className?: string;
@@ -191,6 +195,8 @@ export const KeyboardHands: React.FC<KeyboardHandsProps> = ({
   showHands = true,
   demo = false,
   solid = false,
+  soft,
+  onPick,
   maxHeight,
   className = '',
 }) => {
@@ -224,7 +230,7 @@ export const KeyboardHands: React.FC<KeyboardHandsProps> = ({
         <svg {...svg}>
           <rect x={-18} y={-18} width={15 * U + 36} height={5 * U + 36} rx={18} className="kb-case" />
           {KEYS.map((k) => (
-            <rect key={k.code} {...keyRect(k)} className="kb-key" data-active={activeCodes.has(k.code) || undefined} />
+            <rect key={k.code} {...keyRect(k)} className="kb-key" data-soft={soft?.has(k.code) || undefined} data-active={activeCodes.has(k.code) || undefined} />
           ))}
           {activeKeys.map((k) => (
             <rect key={`halo-${k.code}`} {...keyRect(k)} className="kb-halo" />
@@ -246,6 +252,11 @@ export const KeyboardHands: React.FC<KeyboardHandsProps> = ({
           {activeKeys.map((k) => (
             <KeyLabel key={k.code} k={k} known={known} held={held} active />
           ))}
+          {/* On top of the hands, so that every key can be reached. */}
+          {onPick &&
+            KEYS.filter((k) => k.base.length === 1 || k.code === 'Enter').map((k) => (
+              <rect key={`pick-${k.code}`} {...keyRect(k)} fill="transparent" className="cursor-pointer" onClick={() => onPick(k.code === 'Enter' ? '\n' : k.base)} />
+            ))}
         </svg>
       )}
     </div>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ALL_CHARS, COURSE, LESSONS, STAGES, TOPIC_STAGES, lessonById } from '../src/lib/course/curriculum.ts';
 import { isDone, keyStats, press, scoreRuns, startRun, type Run } from '../src/lib/course/engine.ts';
-import { KEYS, strokeFor } from '../src/lib/course/keyboard.ts';
+import { KEYS, reachOf, strokeFor } from '../src/lib/course/keyboard.ts';
 import { fixPart, layoutText, lessonParts, TILES, wordsFor } from '../src/lib/course/parts.ts';
 import { DAYS, actionAfter, nextStep, planStepFor } from '../src/lib/course/plan.ts';
 import { PRACTICE_IDS, practiceLesson } from '../src/lib/course/practice.ts';
@@ -10,7 +10,7 @@ import { MILESTONES, longestStreak, newlyReached } from '../src/lib/course/miles
 import { placement, placementLesson, verdict } from '../src/lib/course/placement.ts';
 import { newRain, rain, spawnDelay, type Rain } from '../src/lib/course/rain.ts';
 import { cleanCode, codeParts } from '../src/lib/course/ownCode.ts';
-import { byFinger, currentLesson, isUnlocked, practiceChars, span, weakKeys, type CourseProgress } from '../src/lib/course/progress.ts';
+import { byFinger, currentLesson, isUnlocked, mastered, practiceChars, span, weakKeys, type CourseProgress } from '../src/lib/course/progress.ts';
 import { SHORTCUT_SETS, matches, strokesOf, type Press } from '../src/lib/course/shortcuts.ts';
 import { LANGUAGES, codeTokens, pieceOfDay, snippetKey } from '../src/lib/course/snippets.ts';
 
@@ -388,4 +388,16 @@ test('seven days are compared with the seven before, and each finger is judged o
   assert.equal(Math.round(fingers[0].missed * 10), 67);
   assert.equal(fingers[0].ms, 200);
   assert.deepEqual([fingers[4].missed, fingers[4].ms], [10, 0]);
+});
+
+test('the finger guide explains every key, and known keys can be left blank', () => {
+  for (const c of [...ALL_CHARS, '\n']) assert.match(reachOf(strokeFor(c)!.key), /^(Reach|This is|It rests)/, c);
+  const reach = (c: string) => reachOf(strokeFor(c)!.key);
+  assert.equal(reach('k'), 'This is where it rests.');
+  assert.equal(reach('g'), 'Reach sideways from F, towards the middle.');
+  assert.equal(reach("'"), 'Reach sideways from the semicolon, away from the middle.');
+  assert.equal(reach('5'), 'Reach two rows up from F, then come back.');
+  assert.equal(reach('m'), 'Reach one row down from J, then come back.');
+  const stat = (hits: number, misses: number) => ({ hits, misses, ms: 0, timed: 0 });
+  assert.deepEqual([...mastered(progress({ keys: { a: stat(60, 2), b: stat(60, 9), c: stat(12, 0) } }))], ['a']);
 });

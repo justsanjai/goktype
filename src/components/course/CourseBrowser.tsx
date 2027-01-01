@@ -4,8 +4,11 @@ import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check, LockKeyhole } from 'lucide-react';
 import { COURSE_STAGES, STAGES, TOPIC_STAGES, type Lesson, type Stage } from '@/lib/course/curriculum';
+import { strokeFor } from '@/lib/course/keyboard';
+import { lessonParts } from '@/lib/course/parts';
 import { currentLesson, isUnlocked, openStage, starsFor, type CourseProgress } from '@/lib/course/progress';
 import { Bar } from '../ui/Meter';
+import { Board } from './Board';
 import { KIND, LessonCap } from './LessonCap';
 import { Stars } from './Stars';
 
@@ -45,6 +48,25 @@ const LessonRow: React.FC<{ lesson: Lesson; progress: CourseProgress | null; cur
 };
 
 /** The stages down one side, and the lessons of the chosen stage beside them. */
+/** Beside the long list of stages: the keys a stage teaches, or the text of its next lesson. */
+const StagePreview: React.FC<{ stage: Stage; progress: CourseProgress | null }> = ({ stage, progress }) => {
+  const keys = stage.lessons.flatMap((l) => l.keys);
+  const lesson = stage.lessons.find((l) => !starsFor(progress, l.id)) ?? stage.lessons[0];
+  return (
+    <div className="mt-5 hidden border-t border-[var(--line)] px-3 pb-2 pt-7 md:block">
+      <h4 className="title-sm mb-4">{keys.length ? 'Keys in this stage' : lesson.title}</h4>
+      {keys.length ? (
+        <Board className="max-w-4xl" lit={new Set(keys.map((k) => strokeFor(k)?.key.code ?? ''))} />
+      ) : (
+        <>
+          <pre className="overflow-hidden whitespace-pre-wrap font-mono text-[15px] leading-[1.8] text-[var(--sub-color)]">{lessonParts(lesson).at(-1)!.text}</pre>
+          <p className="mt-4">{lesson.tip}</p>
+        </>
+      )}
+    </div>
+  );
+};
+
 export const CourseBrowser: React.FC<{ progress: CourseProgress | null }> = ({ progress }) => {
   const next = currentLesson(progress);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -118,6 +140,7 @@ export const CourseBrowser: React.FC<{ progress: CourseProgress | null }> = ({ p
               <LessonRow key={l.id} lesson={l} progress={progress} current={l.id === next.id} />
             ))}
           </ol>
+          <StagePreview stage={stage} progress={progress} />
         </div>
       </div>
     </section>
