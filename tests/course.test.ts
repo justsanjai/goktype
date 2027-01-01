@@ -6,10 +6,13 @@ import { KEYS, strokeFor } from '../src/lib/course/keyboard.ts';
 import { fixPart, layoutText, lessonParts, TILES, wordsFor } from '../src/lib/course/parts.ts';
 import { DAYS, actionAfter, nextStep, planStepFor } from '../src/lib/course/plan.ts';
 import { PRACTICE_IDS, practiceLesson } from '../src/lib/course/practice.ts';
+import { MILESTONES, longestStreak, newlyReached } from '../src/lib/course/milestones.ts';
+import { placement, placementLesson, verdict } from '../src/lib/course/placement.ts';
+import { newRain, rain, spawnDelay, type Rain } from '../src/lib/course/rain.ts';
 import { cleanCode, codeParts } from '../src/lib/course/ownCode.ts';
 import { currentLesson, isUnlocked, practiceChars, weakKeys, type CourseProgress } from '../src/lib/course/progress.ts';
 import { SHORTCUT_SETS, matches, strokesOf, type Press } from '../src/lib/course/shortcuts.ts';
-import { LANGUAGES, snippetKey } from '../src/lib/course/snippets.ts';
+import { LANGUAGES, codeTokens, pieceOfDay, snippetKey } from '../src/lib/course/snippets.ts';
 
 const typeAll = (text: string, msPerKey: number, wrongAt: number[] = []) => {
   let run = startRun(text);
@@ -25,7 +28,7 @@ const typeAll = (text: string, msPerKey: number, wrongAt: number[] = []) => {
 const scoreRun = (run: Run, goal: number) => scoreRuns([run], goal);
 
 const progress = (over: Partial<CourseProgress> = {}): CourseProgress => ({
-  lessons: {}, keys: {}, days: {}, opened: [], checks: [], rounds: {}, planStart: '2027-01-01', plan: {}, ...over,
+  lessons: {}, keys: {}, days: {}, opened: [], checks: [], rounds: {}, planStart: '2027-01-01', plan: {}, games: {}, ...over,
 });
 const passed = { stars: 1, bestWpm: 20, bestAccuracy: 90, attempts: 1 };
 
@@ -293,4 +296,73 @@ test('every shortcut can be pressed, and the browser does not take it first', ()
   assert.ok(!matches(bottom, event('g', 'KeyG')));
   assert.equal(find('vim-edit', 'Save and quit').length, 4);
   assert.ok(matches(find('vscode-edit', 'Save the file', true)[0], event('s', 'KeyS', { metaKey: true })));
+});
+
+test('the start check sends people to the first part that is not comfortable yet', () => {
+  const texts = placementLesson.parts!.map((p) => p.text);
+  const runs = (ms: number[], wrong: number[][] = []) => texts.map((t, i) => typeAll(t, ms[i], wrong[i]));
+  assert.equal(placement(runs([150, 150, 150, 150])), 'patterns');
+  assert.equal(placement(runs([900, 150, 150, 150])), 'home-row');
+  assert.equal(placement(runs([150, 150, 1500, 150])), 'numbers');
+  const sloppy = Array.from({ length: 20 }, (_, i) => i);
+  assert.equal(placement(runs([150, 150, 150, 150], [[], sloppy])), 'shift');
+  for (const id of ['home-row', 'shift', 'numbers', 'symbols', 'patterns']) assert.ok(verdict(id).message && lessonById(verdict(id).next.href.split('/').at(-1)!), id);
+});
+
+test('word rain: the first letter picks a word, landing costs a life', () => {
+  const play = (s: Rain, text: string) => [...text].reduce((g, char) => rain(g, { type: 'key', char }), s);
+  let game = rain(newRain, { type: 'start' });
+  game = rain(game, { type: 'spawn', words: ['list'], x: 0 });
+  game = rain(game, { type: 'spawn', words: ['loop', 'map'], x: 0.5 });
+  assert.deepEqual(game.drops.map((d) => d.text), ['list', 'map']);
+  game = play(game, 'li');
+  assert.equal(game.target, 1);
+  // Keys go to the chosen word, so "m" is a mistake on "s" and not the start of "map".
+  game = play(game, 'm');
+  assert.deepEqual([game.target, game.slips, game.keys.s.misses], [1, 1, 1]);
+  game = play(game, 'st');
+  assert.deepEqual([game.cleared, game.target, game.chars], [1, null, 4]);
+  game = rain(game, { type: 'land', id: 2 });
+  game = rain(game, { type: 'land', id: 2 });
+  assert.equal(game.lives, 2);
+  for (const words of [['a b'], ['cd']]) game = rain(game, { type: 'spawn', words, x: 0 });
+  for (const d of game.drops) game = rain(game, { type: 'land', id: d.id });
+  assert.equal(game.phase, 'over');
+  assert.ok(spawnDelay(40, 30) < spawnDelay(40, 0) && spawnDelay(20, 0) > spawnDelay(80, 0));
+});
+
+test('milestones', () => {
+  assert.equal(new Set(MILESTONES.map((m) => m.id)).size, MILESTONES.length);
+  assert.ok(MILESTONES.every((m) => m.goal > 0 && m.reached(progress()) === 0));
+  assert.equal(longestStreak({ '2027-02-27': 1, '2027-02-28': 1, '2027-03-01': 1, '2027-03-05': 1 }), 3);
+  assert.equal(longestStreak({}), 0);
+  const check = (wpm: number, accuracy = 95) => progress({ checks: [{ day: '2027-01-01', wpm, accuracy }] });
+  assert.deepEqual(newlyReached(check(29), check(46)).map((m) => m.id), ['wpm-30', 'wpm-45']);
+  assert.deepEqual(newlyReached(check(29), check(70, 80)), []);
+});
+
+test('the daily piece changes every day and goes through the whole library', () => {
+  const all = LANGUAGES.flatMap((l) => l.snippets).length;
+  const seen = new Set(Array.from({ length: all }, (_, i) => pieceOfDay(new Date(2027, 0, 1 + i, 9)).snippet));
+  assert.equal(seen.size, all);
+  const tokens = codeTokens(100);
+  assert.ok(tokens.length >= 100 && tokens.every((t) => t && !/\s/.test(t)));
+});
+
+test('every shortcut can be lit up on the keyboard picture', async () => {
+  const { KEYS } = await import('../src/lib/course/keyboard.ts');
+  const { SHORTCUT_SETS, codesOf, strokesOf } = await import('../src/lib/course/shortcuts.ts');
+  const onBoard = new Set([
+    ...KEYS.map((k) => k.code),
+    ...Array.from({ length: 12 }, (_, i) => `F${i + 1}`),
+    'Escape', 'Insert', 'Home', 'PageUp', 'Delete', 'End', 'PageDown', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight',
+  ]);
+  for (const set of SHORTCUT_SETS)
+    for (const item of set.list)
+      for (const mac of [false, true])
+        for (const stroke of strokesOf(item, set, mac)) {
+          const codes = codesOf(stroke);
+          assert.ok(codes.length > 0, `${set.id}: ${item.does}`);
+          for (const code of codes) assert.ok(onBoard.has(code), `${set.id}: ${item.does} needs ${code}`);
+        }
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo, useMemo } from 'react';
+import React, { memo, useMemo, useSyncExternalStore } from 'react';
 import type { Run } from '@/lib/course/engine';
 import { layoutText, TILES } from '@/lib/course/parts';
 import { useSettings } from '@/lib/storage/useSettings';
@@ -63,6 +63,13 @@ const Tiles: React.FC<LineProps> = ({ text, start, pos, missed, wrong }) => (
   </div>
 );
 
+const PHONE = '(max-width: 640px)';
+const onPhoneChange = (fn: () => void) => {
+  const query = matchMedia(PHONE);
+  query.addEventListener('change', fn);
+  return () => query.removeEventListener('change', fn);
+};
+
 interface LessonTextProps {
   tiles: boolean;
   run: Run;
@@ -76,7 +83,9 @@ interface LessonTextProps {
 export const LessonText: React.FC<LessonTextProps> = ({ tiles, run, pace, wrong }) => {
   const isCode = run.text.includes('\n');
   const scale = SCALE[useSettings().textSize];
-  const ranges = useMemo(() => layoutText(run.text, tiles ? TILES : 38, !tiles), [run.text, tiles]);
+  const phone = useSyncExternalStore(onPhoneChange, () => matchMedia(PHONE).matches, () => false);
+  const lineLength = phone ? 24 : 38;
+  const ranges = useMemo(() => layoutText(run.text, tiles ? TILES : lineLength, !tiles), [run.text, tiles, lineLength]);
   const active = ranges.findIndex(([, end]) => run.pos < end);
   const at = active < 0 ? ranges.length - 1 : active;
   const line = ([start, end]: [number, number]): LineProps => ({
@@ -108,8 +117,8 @@ export const LessonText: React.FC<LessonTextProps> = ({ tiles, run, pace, wrong 
       style={{
         lineHeight,
         fontSize: isCode
-          ? `min(${1.6 * scale}rem, ${2.7 * scale}dvh, calc((100vw - 5rem) / ${cols + 4} / 0.61))`
-          : `min(${2.1 * scale}rem, ${3.3 * scale}dvh, calc((100vw - 2.5rem) / ${Math.max(cols, 30)} / 0.74))`,
+          ? `min(${1.9 * scale}rem, ${2.75 * scale}dvh, calc((100vw - 5rem) / ${cols + 4} / 0.61))`
+          : `min(${2.6 * scale}rem, ${3.6 * scale}dvh, calc((100vw - 2.5rem) / ${Math.max(cols, phone ? 22 : 30)} / 0.74))`,
       }}
     >
       <div className="overflow-hidden" style={{ height: `${visible * lineHeight}em` }}>

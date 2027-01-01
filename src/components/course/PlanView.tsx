@@ -6,17 +6,18 @@ import { Check } from 'lucide-react';
 import { PASS_ACCURACY } from '@/lib/course/engine';
 import { DAYS, dayAt, goalMet, nextStep, stepAction, stepProgress } from '@/lib/course/plan';
 import { GOAL_WPM } from '@/lib/course/practice';
-import { startPlan, useProgress, type CourseProgress } from '@/lib/course/progress';
+import { dayLabel, startPlan, useProgress, type CourseProgress } from '@/lib/course/progress';
 import { Fold } from '../Fold';
 import { PageTitle, Shell } from '../Shell';
 import { Figures } from './Figures';
+import { SpeedChart } from '../ui/SpeedChart';
 
 const Steps: React.FC<{ n: number; progress: CourseProgress }> = ({ n, progress }) => (
-  <ol className="flex flex-col gap-3.5">
+  <ol className="divide-y divide-[var(--line)]">
     {dayAt(n).steps.map((step, i) => {
       const [done, total] = stepProgress(progress, n, i);
       return (
-        <li key={i} className="flex items-center gap-3.5">
+        <li key={i} className="flex min-h-14 items-center gap-3.5 py-2">
           <span
             className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${
               done >= total ? 'bg-[var(--main-color)] text-[var(--on-main)]' : 'shadow-[inset_0_0_0_1.5px_var(--line-strong)]'
@@ -86,24 +87,35 @@ const Started: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
             : 'Take a few minutes off whenever your hands feel tight. Tired practice teaches mistakes.'
         }
       />
-      <div className="mb-14 grid gap-4 md:grid-cols-3">
+      <div className="mb-8 grid gap-4 lg:grid-cols-2">
         {next && action && (
-          <div className="card flex flex-col justify-between gap-8 p-6 sm:p-8 md:col-span-2">
-            <Steps n={next.day} progress={progress} />
+          <div className="card flex flex-col justify-between gap-8 p-6 sm:p-8">
+            <div>
+              <h2 className="title-sm mb-2">Today</h2>
+              <Steps n={next.day} progress={progress} />
+            </div>
             <Link href={action.href} className="btn-primary btn-lg max-w-full self-start !whitespace-normal text-center">
               Continue: {action.label}
             </Link>
           </div>
         )}
-        <div className="card flex flex-col justify-center p-6 sm:p-8">
+        <div className="card flex flex-col justify-center gap-7 p-6 sm:p-8">
           <Figures
-            className="md:flex-col md:!gap-7"
             items={[
-              [progress.checks.length ? String(progress.checks[0].wpm) : '–', 'first check, words a minute'],
+              [progress.checks.length ? String(progress.checks[0].wpm) : '–', 'first check'],
               [best ? String(best) : '–', 'best check'],
               [String(GOAL_WPM), 'goal'],
             ]}
           />
+          {progress.checks.length > 1 ? (
+            <SpeedChart
+              label="Words a minute in each one-minute check"
+              goal={GOAL_WPM}
+              points={progress.checks.slice(-30).map((c) => ({ when: dayLabel(c.day), wpm: c.wpm, accuracy: c.accuracy }))}
+            />
+          ) : (
+            <p className="text-[var(--sub-color)]">Words a minute in a one-minute check. Your line towards {GOAL_WPM} starts after the second one.</p>
+          )}
         </div>
       </div>
     </>

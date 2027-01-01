@@ -71,7 +71,7 @@ export const Header: React.FC = () => {
     <>
       <header className="topbar chrome select-none">
         <div className="wrap flex h-16 items-center gap-2">
-          <Link href="/" className="mr-4 rounded-xl" aria-label="Goktype home">
+          <Link href="/" className="mr-4 rounded-xl" aria-label="Hexis home">
             <BrandLogo />
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-0.5 md:flex">

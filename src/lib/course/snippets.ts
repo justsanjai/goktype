@@ -1009,6 +1009,23 @@ export const LANGUAGES: Language[] = [
   },
 ];
 
+const PIECES = LANGUAGES.flatMap((language) => language.snippets.map((s) => ({ language, snippet: s })));
+
+/** One piece for everyone on the same day. The step has no factor in common with the list, so a round takes them all. */
+export const pieceOfDay = (date: Date) => {
+  const day = Math.floor((date.getTime() - date.getTimezoneOffset() * 60_000) / 86_400_000);
+  return PIECES[(day * 37) % PIECES.length];
+};
+
+const LINES = [...new Set(PIECES.flatMap(({ snippet: s }) => s.text.split('\n').map((l) => l.trim())))].filter((l) => l.length >= 12);
+
+/** Random lines of code as space-separated words, for the typing test. */
+export function codeTokens(count: number): string[] {
+  const out: string[] = [];
+  while (out.length < count) out.push(...LINES[Math.floor(Math.random() * LINES.length)].split(/\s+/));
+  return out;
+}
+
 export const languageById = (id: string): Language | undefined => LANGUAGES.find((l) => l.id === id);
 
 /** The key a snippet's best result is saved under, next to the lessons. */

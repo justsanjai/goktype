@@ -3,33 +3,44 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Flame } from 'lucide-react';
-import { COURSE, LESSONS, STAGES } from '@/lib/course/curriculum';
+import { COURSE, LESSONS, STAGES, type Lesson } from '@/lib/course/curriculum';
+import { strokeFor } from '@/lib/course/keyboard';
+import { lessonParts } from '@/lib/course/parts';
 import { dayAt, nextStep, stepAction } from '@/lib/course/plan';
 import { GOAL_WPM } from '@/lib/course/practice';
 import { currentLesson, secondsToday, starsFor, streak, useProgress, weakKeys, type CourseProgress } from '@/lib/course/progress';
 import { useSettings } from '@/lib/storage/useSettings';
 import { Shell } from '../Shell';
 import { Ring } from '../ui/Meter';
+import { Board } from './Board';
 import { CourseBrowser } from './CourseBrowser';
 import { HeroDemo } from './HeroDemo';
 
 /** What a first visit sees. */
 const Intro: React.FC = () => (
-  <section className="wrap pt-12 text-center sm:pt-20">
-    <h1 className="title-xl mx-auto max-w-4xl">Type code without looking down</h1>
-    <p className="lead mx-auto mt-5 max-w-2xl">
-      Start with two keys and follow the hands. {LESSONS.length} short lessons take you from the home row to real code, Git and the terminal.
-    </p>
-    <div className="mt-8 flex flex-wrap justify-center gap-3">
-      <Link href={`/lesson/${LESSONS[0].id}`} className="btn-primary btn-lg">
-        Start lesson 1
-      </Link>
-      <Link href="/plan" className="btn-quiet btn-lg">
-        See the 7-day plan
-      </Link>
+  <section className="wrap grid items-center gap-12 pt-10 text-center lg:min-h-[min(44rem,calc(100dvh-6rem))] lg:grid-cols-[1fr_1.45fr] lg:gap-14 lg:pt-4 lg:text-left">
+    <div>
+      <h1 className="title-xl">Type code without looking down</h1>
+      <p className="lead mx-auto mt-5 max-w-xl lg:mx-0">
+        Start with two keys and follow the hands. {LESSONS.length} short lessons take you from the home row to real code, Git and the terminal.
+      </p>
+      <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
+        <Link href={`/lesson/${LESSONS[0].id}`} className="btn-primary btn-lg">
+          Start lesson 1
+        </Link>
+        <Link href="/plan" className="btn-quiet btn-lg">
+          See the 7-day plan
+        </Link>
+      </div>
+      <p className="mt-5 text-[var(--sub-color)]">
+        Already touch type?{' '}
+        <Link href="/start" className="font-medium text-[var(--main-color)] hover:underline">
+          Find your starting point
+        </Link>
+      </p>
     </div>
-    <div className="stage card mx-auto mt-14 overflow-hidden px-4 pt-7 sm:px-12 sm:pt-10">
-      <div className="mx-auto max-w-[54rem] sm:-mb-8">
+    <div className="stage card overflow-hidden px-4 pt-7 sm:px-10 sm:pt-10">
+      <div className="sm:-mb-6">
         <HeroDemo />
       </div>
     </div>
@@ -47,6 +58,16 @@ const SmallCard: React.FC<{ title: string; href: string; action: string; childre
   </Link>
 );
 
+/** The keys a lesson is about, or the start of its text. */
+const LessonPreview: React.FC<{ lesson: Lesson }> = ({ lesson }) =>
+  lesson.keys.length ? (
+    <Board lit={new Set(lesson.keys.map((k) => strokeFor(k)?.key.code ?? ''))} className="hidden lg:block" />
+  ) : (
+    <pre aria-hidden="true" className="hidden max-h-60 min-w-0 overflow-hidden whitespace-pre-wrap font-mono text-sm leading-relaxed text-[var(--sub-color)] lg:block">
+      {lessonParts(lesson).at(-1)!.text}
+    </pre>
+  );
+
 /** What a returning learner sees: the next lesson, today's practice, and where the plan and their keys stand. */
 const Today: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
   const { dailyMinutes } = useSettings();
@@ -60,7 +81,8 @@ const Today: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
-      <div className="flex flex-col items-start justify-between gap-10 rounded-[28px] bg-[var(--main-soft)] p-7 sm:p-9 md:col-span-2">
+      <div className="grid items-center gap-8 rounded-[28px] bg-[var(--main-soft)] p-7 sm:p-9 md:col-span-2 lg:grid-cols-[1fr_1.05fr]">
+        <div className="flex h-full flex-col items-start justify-between gap-8">
         <div>
           <p className="font-medium text-[var(--main-color)]">
             Lesson {lesson.number} of {COURSE.length}, {stage.title.toLowerCase()}
@@ -71,6 +93,8 @@ const Today: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
         <Link href={`/lesson/${lesson.id}`} className="btn-primary btn-lg">
           {starsFor(progress, lesson.id) ? 'Practise again' : 'Continue'}
         </Link>
+        </div>
+        <LessonPreview lesson={lesson} />
       </div>
 
       <div className="card flex flex-col items-center justify-center gap-5 p-7 text-center">
@@ -123,7 +147,7 @@ export const CourseHome: React.FC = () => {
   const progress = useProgress();
 
   // Set before the first paint by the script in the layout. Kept right after a first lesson, or a reset.
-  const returning = !!progress && (!!progress.planStart || Object.keys(progress.lessons).length > 0);
+  const returning = !!progress && (!!progress.planStart || Object.keys(progress.lessons).length > 0 || progress.opened.length > 0);
   useEffect(() => {
     if (!progress) return;
     document.documentElement.toggleAttribute('data-returning', returning);
@@ -138,7 +162,7 @@ export const CourseHome: React.FC = () => {
         </div>
       )}
       {(!progress || returning) && (
-        <div className="returning wrap min-h-[38rem] pt-6 sm:pt-10">{progress && <Today progress={progress} />}</div>
+        <div className="returning wrap min-h-[32rem] pt-6 sm:pt-8">{progress && <Today progress={progress} />}</div>
       )}
       <CourseBrowser progress={progress} />
     </Shell>

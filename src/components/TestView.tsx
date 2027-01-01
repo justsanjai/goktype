@@ -17,8 +17,10 @@ const ABOUT: [title: string, text: React.ReactNode][] = [
   [
     'Useful keys',
     <>
-      <span className="kbd">Tab</span> starts a new test and <span className="kbd">Esc</span> resets this one. <span className="kbd">Ctrl</span>{' '}
-      <span className="kbd">⌫</span> deletes a word.
+      <span className="kbd">Tab</span> starts a new test and <span className="kbd">Esc</span> resets this one. <span className="whitespace-nowrap">
+        <span className="kbd">Ctrl</span> <span className="kbd">⌫</span>
+      </span>{' '}
+      deletes a word.
     </>,
   ],
   ['Where results are kept', 'Your results stay in this browser and show up under Progress. There is no account and nothing is uploaded.'],
@@ -88,11 +90,11 @@ export function TestView() {
   return (
     <Shell>
       <h1 className="sr-only">Typing speed test</h1>
-      <div className="wrap flex min-h-[min(40rem,80dvh)] flex-1 flex-col items-center justify-center py-10">
+      <div className="wrap flex flex-1 flex-col items-center justify-center py-8">
         {activeResult ? (
           <ResultScreen key={activeResult.id} result={activeResult} onNextTest={handleResetTest} />
         ) : (
-            <div className="w-full flex flex-col items-center gap-12">
+            <div className="flex w-full flex-col items-center gap-6">
               <ModeSelector
                 mode={mode}
                 onSelectMode={resetWith(setMode)}
@@ -134,9 +136,9 @@ export function TestView() {
       </div>
 
       {!activeResult && (
-        <section aria-label="About the test" className="chrome wrap grid gap-x-12 gap-y-8 md:grid-cols-3">
+        <section aria-label="About the test" className="chrome wrap grid gap-4 md:grid-cols-3">
           {ABOUT.map(([title, text]) => (
-            <div key={title}>
+            <div key={title} className="card p-6">
               <h2 className="title-sm">{title}</h2>
               <p className="mt-1.5 leading-relaxed text-[var(--sub-color)]">{text}</p>
             </div>

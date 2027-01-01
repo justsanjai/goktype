@@ -12,7 +12,7 @@ const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numer
 const average = (list: number[]) => Math.round(list.reduce((a, b) => a + b, 0) / list.length);
 
 const testName = (r: TestResult) => {
-  const size = { time: `${parseInt(r.modeConfig)} seconds`, words: `${parseInt(r.modeConfig)} words`, quote: `${r.modeConfig} quote`, zen: 'free typing' }[r.mode];
+  const size = { time: `${parseInt(r.modeConfig)} seconds`, words: `${parseInt(r.modeConfig)} words`, quote: `${r.modeConfig} quote`, code: `code, ${parseInt(r.modeConfig)} seconds`, zen: 'free typing' }[r.mode];
   const extra = [r.punctuation && 'punctuation', r.numbers && 'numbers'].filter(Boolean).join(' and ');
   return `${size[0].toUpperCase()}${size.slice(1)}${extra ? `, ${extra}` : ''}`;
 };
@@ -43,6 +43,7 @@ export const TestHistory: React.FC = () => {
     <div className="grid gap-4">
       <div className="card p-6 sm:p-8">
         <Figures
+          spread
           items={[
             [String(Math.max(...Object.values(bests).map((r) => r.wpm), ...results.map((r) => r.wpm))), 'best words a minute'],
             [String(average(results.slice(0, 10).map((r) => r.wpm))), 'average of the last 10'],

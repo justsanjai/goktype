@@ -131,7 +131,7 @@ const YourData: React.FC = () => {
     e.target.value = '';
     if (!file) return;
     if (restoreBackup(await file.text())) location.reload();
-    else setNote('That file is not a goktype backup. Nothing was changed.');
+    else setNote('That file is not a Hexis backup. Nothing was changed.');
   };
   return (
     <Group title="Your data">

@@ -1,6 +1,8 @@
 import { PROGRESS_KEY } from './keys.ts';
 
+/** The site was called goktype at first. The saved names stay, so nobody loses their progress. */
 const PREFIX = 'goktype_';
+const NAMES = ['hexis', 'goktype'];
 
 /** Every saved value of ours, as one JSON text. */
 export function makeBackup(store: Storage): string {
@@ -14,7 +16,7 @@ export function makeBackup(store: Storage): string {
       // Not written by us in this form, so there is nothing to keep.
     }
   }
-  return JSON.stringify({ app: 'goktype', version: 1, data }, null, 2);
+  return JSON.stringify({ app: 'hexis', version: 1, data }, null, 2);
 }
 
 /** Puts a backup back. Returns false, and changes nothing, if the text is not one. */
@@ -22,7 +24,7 @@ export function restoreBackup(text: string, store: Storage = localStorage): bool
   let data: Record<string, unknown>;
   try {
     const file = JSON.parse(text);
-    if (file?.app !== 'goktype' || typeof file.data !== 'object' || !file.data) return false;
+    if (!NAMES.includes(file?.app) || typeof file.data !== 'object' || !file.data) return false;
     data = file.data;
   } catch {
     return false;
@@ -38,7 +40,7 @@ export function downloadBackup() {
   const url = URL.createObjectURL(new Blob([makeBackup(localStorage)], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `goktype-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `hexis-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

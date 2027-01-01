@@ -2,8 +2,8 @@ import { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Goktype: Learn to type like a programmer',
-    short_name: 'Goktype',
+    name: 'Hexis: Learn to type like a programmer',
+    short_name: 'Hexis',
     description:
       'A touch typing course for developers, with animated hands and real code.',
     start_url: '/',

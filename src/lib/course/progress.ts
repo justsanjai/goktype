@@ -29,6 +29,8 @@ export interface CourseProgress {
   planStart: string | null;
   /** Finished practice rounds per plan step, keyed "day.step". */
   plan: Record<string, number>;
+  /** Best score in each game. */
+  games: Record<string, number>;
 }
 
 export interface Check {
@@ -46,6 +48,7 @@ const EMPTY: CourseProgress = {
   rounds: {},
   planStart: null,
   plan: {},
+  games: {},
 };
 
 let current: CourseProgress | null = null;
@@ -66,6 +69,7 @@ function load(): CourseProgress {
       rounds: isObject(raw.rounds) ? raw.rounds : {},
       planStart: typeof raw.planStart === 'string' ? raw.planStart : null,
       plan: isObject(raw.plan) ? raw.plan : {},
+      games: isObject(raw.games) ? raw.games : {},
     };
   } catch {
     return EMPTY;
@@ -106,8 +110,23 @@ export const useProgress = (): CourseProgress | null => useSyncExternalStore(sub
 export const dayKey = (d: Date): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+/** A saved day as it is shown: "4 Dec". */
+export const dayLabel = (key: string): string => new Date(`${key}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
 /** Saved progress right now, for code outside rendering. */
 export const progressNow = snapshot;
+
+/** When this stretch of practice began, and the last time something was finished in it. */
+let stretch = { from: 0, last: 0 };
+const REST_MS = 4 * 60_000;
+const STRETCH_MS = 25 * 60_000;
+
+/** True once for every 25 minutes of practice without a real break. */
+export function breakDue(): boolean {
+  if (stretch.last - stretch.from < STRETCH_MS) return false;
+  stretch = { from: stretch.last, last: stretch.last };
+  return true;
+}
 
 /** Save the keys and time of one finished part, so leaving a lesson halfway keeps them. */
 export function recordKeys(keys: Record<string, KeyStat>, seconds: number): void {
@@ -126,6 +145,8 @@ export function recordKeys(keys: Record<string, KeyStat>, seconds: number): void
     const keep = sum.hits + sum.misses > 200 ? 0.5 : 1;
     nextKeys[c] = { hits: sum.hits * keep, misses: sum.misses * keep, ms: sum.ms * keep, timed: sum.timed * keep };
   }
+  const now = Date.now();
+  stretch = { from: now - stretch.last > REST_MS + seconds * 1000 ? now - seconds * 1000 : stretch.from, last: now };
   const today = dayKey(new Date());
   save({ ...p, keys: nextKeys, days: { ...p.days, [today]: (p.days[today] ?? 0) + Math.max(1, seconds) } });
 }
@@ -158,6 +179,13 @@ export function recordPractice(lesson: Lesson, score: Score, planStep: string | 
     checks: lesson.seconds ? [...p.checks, check] : p.checks,
     plan: planStep ? { ...p.plan, [planStep]: (p.plan[planStep] ?? 0) + 1 } : p.plan,
   });
+}
+
+/** Save a finished game: its keys and time, and the score if it is the best so far. */
+export function recordGame(id: string, score: number, keys: Record<string, KeyStat>, seconds: number): void {
+  recordKeys(keys, seconds);
+  const p = snapshot();
+  if (score > (p.games[id] ?? 0)) save({ ...p, games: { ...p.games, [id]: score } });
 }
 
 export function startPlan(): void {

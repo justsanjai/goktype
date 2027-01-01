@@ -1,10 +1,10 @@
-# goktype
+# Hexis
 
 A free touch typing course for developers. Start with two keys, follow the hands on the on-screen keyboard, and work up to brackets, operators and real code.
 
 **[Try it at typing.gokgok.in](https://typing.gokgok.in)**: no account needed, and your progress stays in your browser.
 
-[![The goktype home page: a keyboard and two hands typing a line of code](docs/screenshot.png)](https://typing.gokgok.in)
+[![The Hexis home page: a keyboard and two hands typing a line of code](docs/screenshot.png)](https://typing.gokgok.in)
 
 ## The course
 
@@ -25,8 +25,8 @@ Six topics are open from the start: terminal, Git, web pages, data and APIs, alg
 - **Step by step:** each lesson moves from the new keys on their own, to reaches, to mixed keys, to real words or code. A last step repeats the words you missed or paused on.
 - **Lifelike hands:** 3D hands bend at every joint to put the right fingertip on the next key, and the opposite little finger holds Shift. Choose from four skin tones. You can hide the hands or the keyboard once you no longer need them.
 - **Stars:** one for passing (85% accuracy), two for 95% accuracy, three for also reaching the speed goal. Passing opens the next lesson.
-- **Skip ahead:** choose "Start here" on any stage.
-- **Progress:** speed over time, a calendar of practice days, a map of the keys you miss, and the keys you are slowest on.
+- **Skip ahead:** choose "Start here" on any stage, or take the [start check](https://typing.gokgok.in/start). It measures letters, punctuation, numbers and symbols in about two minutes and opens the stage that fits.
+- **Progress:** speed over time, a calendar of practice days, a map of the keys you miss, the keys you are slowest on, and milestones.
 - **Search:** press `Ctrl` + `K` (`⌘` + `K` on a Mac) to jump to any lesson, practice round or page.
 - **Backup:** save everything to a file from Settings, and restore it in another browser.
 
@@ -39,6 +39,8 @@ The practice rounds are new each time and can be used on their own:
 - **Your slow and missed keys:** built from your own accuracy and timing.
 - **Letter pairs**, **keywords and common words**, **symbol combos**, **sentence sprints** and **code sprints:** a marker moves a little faster than your last check, for you to stay ahead of.
 
+**Word rain** is a game: type each word before it lands. The words get faster as you clear them.
+
 ## The code library
 
 More than 90 short pieces in 18 languages and tools, from TypeScript and Python to SQL, Git and Docker. Type one to set a speed, and a marker moves at that speed the next time. You can also paste a file of your own. It is cut into steps of about ten lines and stays in your browser.
@@ -49,7 +51,7 @@ Six sets to learn by pressing them: text boxes, VS Code (editing and navigation)
 
 ## The typing test
 
-Timed tests, word counts, quotes and free typing, with speed, accuracy, steadiness, a second-by-second graph, personal bests and history. Keyboard and hands are optional here too.
+Timed tests, word counts, quotes, code and free typing, with speed, accuracy, steadiness, a second-by-second graph, personal bests and history. Keyboard and hands are optional here too.
 
 | Key | Action |
 | --- | --- |
@@ -65,8 +67,8 @@ Both share six key sounds, and light, dark and colour themes that can follow you
 You need Node.js 20.9 or later.
 
 ```bash
-git clone https://github.com/justsanjai/goktype.git
-cd goktype
+git clone https://github.com/justsanjai/hexis.git
+cd hexis
 npm install
 npm run dev
 ```
@@ -87,6 +89,9 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 and three.js. Ther
 | `src/lib/course/practice.ts` | Practice rounds: slow keys, words, symbols, sprints and the one-minute check |
 | `src/lib/course/snippets.ts` | The code library |
 | `src/lib/course/shortcuts.ts` | Shortcut sets |
+| `src/lib/course/placement.ts` | The start check |
+| `src/lib/course/rain.ts` | The Word rain game |
+| `src/lib/course/milestones.ts` | Milestones |
 | `src/lib/course/ownCode.ts` | Cleaning and splitting pasted code |
 | `src/lib/course/plan.ts` | The 7-day plan |
 | `src/lib/course/engine.ts` | Lesson typing rules, scoring and stars |
