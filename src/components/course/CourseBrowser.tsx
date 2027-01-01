@@ -93,7 +93,7 @@ export const CourseBrowser: React.FC<{ progress: CourseProgress | null }> = ({ p
           {all ? (
             <Check className="h-4 w-4" strokeWidth={3} aria-label="Finished" />
           ) : (
-            <span className="hidden text-sm font-normal tabular-nums opacity-80 md:inline">
+            <span className="hidden text-sm font-normal tabular-nums md:inline">
               {n}/{s.lessons.length}
             </span>
           )}
@@ -110,7 +110,7 @@ export const CourseBrowser: React.FC<{ progress: CourseProgress | null }> = ({ p
       <div className="grid items-start gap-5 md:grid-cols-[17rem_1fr] lg:grid-cols-[19rem_1fr]">
         <ol className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0">
           {COURSE_STAGES.map(stageButton)}
-          <li role="presentation" className="hidden px-4 pb-2 pt-6 text-sm text-[var(--sub-color)] md:block">
+          <li className="hidden px-4 pb-2 pt-6 text-sm text-[var(--sub-color)] md:block">
             Topics, in any order
           </li>
           {TOPIC_STAGES.map(stageButton)}

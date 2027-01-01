@@ -633,7 +633,12 @@ const DRAFTS: StageDraft[] = [
 function buildCourse(): Stage[] {
   let known = '';
   let number = 0;
-  return [...DRAFTS, ...TOPICS].map((stage) => ({
+  // A topic ends with a check too. Its text is picked from the topic's own lessons.
+  const topics = TOPICS.map((t) => ({
+    ...t,
+    lessons: [...t.lessons, { ...check(`${t.title} check`), tip: 'Lines from all over this topic, different each time.' }],
+  }));
+  return [...DRAFTS, ...topics].map((stage) => ({
     id: stage.id,
     title: stage.title,
     summary: stage.summary,
