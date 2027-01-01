@@ -80,6 +80,7 @@ export const SettingsButton: React.FC = () => {
 
 const PAGES = [
   { href: '/', label: 'Learn' },
+  { href: '/plan', label: '7-day plan' },
   { href: '/test', label: 'Test' },
   { href: '/progress', label: 'Progress' },
 ];

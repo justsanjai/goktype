@@ -117,11 +117,14 @@ export const CourseHome: React.FC = () => {
               Start with two keys and follow the hands. {LESSONS.length} short lessons later you are typing brackets,
               operators and real code without looking down.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
               <Link href={`/lesson/${lesson.id}`} className="btn-primary !px-6 !py-3.5 !text-base">
                 {begun ? `Continue: ${lesson.title}` : lesson.number > 1 ? `Start: ${lesson.title}` : 'Start lesson 1'}
               </Link>
-              <span className="text-sm text-[var(--sub-color)]">
+              <Link href="/plan" className="btn-quiet !px-6 !py-3.5 !text-base">
+                {progress?.planStart ? 'Open your 7-day plan' : 'Follow the 7-day plan'}
+              </Link>
+              <span className="w-full text-sm text-[var(--sub-color)]">
                 {begun ? `${passed} of ${LESSONS.length} lessons passed` : 'Free. No account needed.'}
               </span>
             </div>

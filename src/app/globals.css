@@ -555,6 +555,9 @@ input[type='range']::-moz-range-thumb {
   border-radius: 4px;
 }
 
+/* Where the goal speed would be by now. */
+.glyph[data-pace] { box-shadow: inset 0 -0.2em 0 var(--brand); border-radius: 2px; }
+
 /* Restarted by key on each wrong press. */
 .wrong { animation: shake 0.22s var(--ease-out); }
 

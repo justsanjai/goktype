@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { layoutText, usesTiles, type Lesson } from '@/lib/course/curriculum';
 import type { Run } from '@/lib/course/engine';
+import { layoutText } from '@/lib/course/parts';
 
 type State = 'done' | 'missed' | 'now' | 'next';
 
@@ -10,15 +10,16 @@ const stateAt = (run: Run, i: number): State =>
   i === run.pos ? 'now' : i > run.pos ? 'next' : run.missed.has(i) ? 'missed' : 'done';
 
 interface LessonTextProps {
-  lesson: Lesson;
+  tiles: boolean;
   run: Run;
+  /** Position of the marker that moves at the goal speed. */
+  pace: number | null;
   /** Counts wrong presses, to replay the shake. */
   wrong: number;
 }
 
 /** What to type: big tiles for key drills, wrapped lines for words, a code block for code. */
-export const LessonText: React.FC<LessonTextProps> = ({ lesson, run, wrong }) => {
-  const tiles = usesTiles(lesson);
+export const LessonText: React.FC<LessonTextProps> = ({ tiles, run, pace, wrong }) => {
   const isCode = run.text.includes('\n');
   const ranges = useMemo(() => layoutText(run.text, tiles ? 9 : 42), [run.text, tiles]);
   const active = Math.max(0, ranges.findIndex(([, end]) => run.pos < end));
@@ -46,7 +47,7 @@ export const LessonText: React.FC<LessonTextProps> = ({ lesson, run, wrong }) =>
   const cols = Math.max(42, ...ranges.map(([a, b]) => b - a)) + (isCode ? 4 : 0);
   return (
     <div
-      className={`mx-auto max-w-full overflow-hidden font-mono leading-[1.75] ${
+      className={`mx-auto max-w-full overflow-hidden font-mono leading-[1.75] [font-variant-ligatures:none] ${
         isCode ? 'rounded-2xl border border-[var(--line)] bg-[var(--sub-alt-color)] px-4 py-2' : ''
       }`}
       style={{ fontSize: `min(1.45rem, 3.1dvh, calc((100vw - 4.5rem) / ${cols} / 0.6))`, width: `calc(${cols}ch + ${isCode ? '2.1rem' : '0px'})` }}
@@ -73,6 +74,7 @@ export const LessonText: React.FC<LessonTextProps> = ({ lesson, run, wrong }) =>
                       className={`glyph ${now && wrong ? 'wrong inline-block leading-[1.4]' : ''}`}
                       data-state={state}
                       data-space={c === ' ' || undefined}
+                      data-pace={start + i === pace || undefined}
                     >
                       {c === '\n' ? (now ? '↵' : ' ') : c}
                     </span>

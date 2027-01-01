@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LESSONS, STAGES, layoutText, lessonText, reviewLesson, usesTiles, wordsFor } from '../src/lib/course/curriculum.ts';
-import { isDone, keyStats, press, scoreRun, startRun } from '../src/lib/course/engine.ts';
+import { ALL_CHARS, LESSONS, STAGES, lessonById } from '../src/lib/course/curriculum.ts';
+import { isDone, keyStats, press, scoreRuns, startRun, type Run } from '../src/lib/course/engine.ts';
 import { KEYS, strokeFor } from '../src/lib/course/keyboard.ts';
+import { fixPart, layoutText, lessonParts, wordsFor } from '../src/lib/course/parts.ts';
+import { DAYS, actionAfter, nextStep, planStepFor } from '../src/lib/course/plan.ts';
+import { PRACTICE_IDS, practiceLesson } from '../src/lib/course/practice.ts';
+import { practiceChars, weakKeys, type CourseProgress } from '../src/lib/course/progress.ts';
 
 const typeAll = (text: string, msPerKey: number, wrongAt: number[] = []) => {
   let run = startRun(text);
@@ -15,14 +19,24 @@ const typeAll = (text: string, msPerKey: number, wrongAt: number[] = []) => {
   return run;
 };
 
+const scoreRun = (run: Run, goal: number) => scoreRuns([run], goal);
+
+const progress = (over: Partial<CourseProgress> = {}): CourseProgress => ({
+  lessons: {}, keys: {}, days: {}, opened: [], checks: [], rounds: {}, planStart: '2027-01-01', plan: {}, ...over,
+});
+const passed = { stars: 1, bestWpm: 20, bestAccuracy: 90, attempts: 1 };
+
 test('lessons only ask for keys that have been taught', () => {
   for (const lesson of LESSONS) {
     for (const attempt of [0, 1, 2]) {
-      const text = lessonText(lesson, attempt);
-      const unknown = [...new Set(text)].filter((c) => !lesson.known.includes(c));
-      assert.deepEqual(unknown, [], `${lesson.id} "${lesson.title}" uses untaught keys`);
-      assert.ok(text.length >= 15 && text === text.trim(), `${lesson.id} text`);
-      for (const c of text) assert.ok(strokeFor(c), `${lesson.id}: no key for ${JSON.stringify(c)}`);
+      const parts = lessonParts(lesson, attempt);
+      if (lesson.kind !== 'check') assert.ok(parts.length >= 2, `${lesson.id} has one step`);
+      for (const { text, title } of parts) {
+        const unknown = [...new Set(text)].filter((c) => !lesson.known.includes(c));
+        assert.deepEqual(unknown, [], `${lesson.id} "${title}" uses untaught keys`);
+        assert.ok(text.length >= 10 && text === text.trim(), `${lesson.id} "${title}" text`);
+        for (const c of text) assert.ok(strokeFor(c), `${lesson.id}: no key for ${JSON.stringify(c)}`);
+      }
     }
   }
 });
@@ -30,7 +44,7 @@ test('lessons only ask for keys that have been taught', () => {
 test('word lessons have enough words, and use every new key', () => {
   for (const l of LESSONS) {
     if (l.kind === 'words') assert.ok(wordsFor(l.keys, l.known).length >= 8, `${l.id} ${l.title}`);
-    if (l.kind === 'intro') for (const k of l.keys) assert.ok(lessonText(l).includes(k), `${l.id} misses ${k}`);
+    if (l.kind === 'intro') for (const k of l.keys) assert.ok(lessonParts(l)[0].text.includes(k), `${l.id} misses ${k}`);
   }
 });
 
@@ -66,7 +80,7 @@ test('a position counts once however many wrong keys are hit', () => {
   assert.equal(run.pos, 0);
   run = press(press(run, 'a', 600), 'b', 700);
   assert.equal(scoreRun(run, 10).accuracy, 50);
-  assert.deepEqual(keyStats(run), { a: { hits: 0, misses: 1 }, b: { hits: 1, misses: 0 } });
+  assert.deepEqual(keyStats(run), { a: { hits: 0, misses: 1, ms: 0, timed: 0 }, b: { hits: 1, misses: 0, ms: 100, timed: 1 } });
 });
 
 test('star thresholds', () => {
@@ -91,17 +105,96 @@ test('long breaks do not ruin speed', () => {
 });
 
 test('layout covers the whole text without gaps', () => {
-  for (const lesson of LESSONS) {
-    const text = lessonText(lesson);
-    const ranges = layoutText(text, usesTiles(lesson) ? 9 : 42);
+  for (const [lesson, { text, tiles }] of LESSONS.flatMap((l) => lessonParts(l).map((p) => [l, p] as const))) {
+    const ranges = layoutText(text, tiles ? 9 : 42);
     assert.equal(ranges.map(([a, b]) => text.slice(a, b)).join(''), text);
     for (const [a, b] of ranges) assert.ok(b > a && b - a <= 58, `${lesson.id} line of ${b - a}`);
   }
 });
 
-test('weak key review always includes the weak keys', () => {
-  for (const keys of [['q', 'z'], ['{', ';'], ['7']]) {
-    const text = lessonText(reviewLesson(keys, 0));
-    for (const k of keys) assert.ok(text.includes(k));
+test('practice can be typed, changes each round and stays within the learned keys', () => {
+  const input = { round: 0, pace: 30, weak: ['q', ';'], known: ALL_CHARS };
+  for (const id of PRACTICE_IDS) {
+    const text = (round: number) => practiceLesson(id, { ...input, round }).parts!.map((p) => p.text).join(' ');
+    assert.notEqual(text(0), text(1), id);
+    for (const c of text(0)) assert.ok(strokeFor(c), `${id}: ${c}`);
   }
+  const keys = practiceLesson('keys', input).parts![0].text;
+  assert.ok(keys.includes('qqq') && keys.includes(';;;'));
+  assert.ok(practiceLesson('check', input).parts![0].text.length > 1200, 'enough text for a fast minute');
+
+  const known = 'asdfghjkl;eiruty ';
+  for (const id of ['keys', 'words', 'pairs'] as const) {
+    for (const p of practiceLesson(id, { ...input, weak: [], known }).parts!) {
+      assert.ok([...p.text].every((c) => known.includes(c)), `${id}: ${p.text}`);
+    }
+  }
+});
+
+test('a timed check counts what was typed in the time, including pauses', () => {
+  const run = typeAll('abcde '.repeat(50), 100);
+  assert.equal(scoreRuns([run], 60, 60).wpm, 60);
+});
+
+test('speed and accuracy cover every part of a lesson', () => {
+  const score = scoreRuns([typeAll('a'.repeat(31), 200), typeAll('b'.repeat(31), 200, [0])], 30);
+  assert.deepEqual(score, { accuracy: 98, wpm: 60, stars: 3, seconds: 12 });
+});
+
+test('the last step repeats missed words, and is left out after a clean run', () => {
+  const part = { title: '', text: 'const user await' };
+  assert.equal(fixPart([part], [typeAll(part.text, 200)]), null);
+  assert.equal(fixPart([part], [typeAll(part.text, 200, [7])])!.text, 'user user user');
+});
+
+test('weak keys are the missed ones and the slow letters', () => {
+  const stat = (misses: number, ms: number) => ({ hits: 20 - misses, misses, ms: ms * 20, timed: 20 });
+  const keys = { a: stat(0, 200), s: stat(0, 200), d: stat(0, 200), q: stat(0, 500), ';': stat(5, 200), '{': stat(0, 900) };
+  assert.deepEqual(weakKeys(progress({ keys })).sort(), [';', 'q']);
+  // Progress saved by the first version of the course has no timings.
+  const old = { a: { hits: 10, misses: 5 } } as unknown as CourseProgress['keys'];
+  assert.deepEqual(weakKeys(progress({ keys: old })), ['a']);
+});
+
+test('each plan day only uses keys taught by then', () => {
+  let taught = ' ';
+  for (const [i, day] of DAYS.entries()) {
+    for (const step of day.steps) {
+      if (step.kind !== 'lessons') continue;
+      assert.ok(step.lessons.length > 0, step.title);
+      for (const id of step.lessons) {
+        const lesson = lessonById(id)!;
+        taught += lesson.keys.join('');
+        const unknown = [...new Set(lesson.text ?? lesson.use ?? '')].filter((c) => !taught.includes(c));
+        assert.deepEqual(unknown, [], `day ${i + 1}, ${id}`);
+      }
+    }
+  }
+});
+
+test('the plan can be followed from the first check to the goal', () => {
+  let p = progress();
+  let steps = 0;
+  const days = new Set<number>();
+  for (let next = nextStep(p); next && steps < 400; next = nextStep(p), steps++) {
+    days.add(next.day);
+    const before = p;
+    const id = next.href.split('/').at(-1)!;
+    if (next.step.kind === 'lessons') {
+      p = { ...p, lessons: { ...p.lessons, [id]: passed } };
+      assert.match(actionAfter(before, p, lessonById(id)!).label, /^(Next: |Day \d+ done)/);
+    } else {
+      const key = planStepFor(p, id)!;
+      // Stays at 40 through day 8, so the plan has to add days.
+      const wpm = next.day > 8 ? 61 : 40;
+      p = {
+        ...p,
+        plan: { ...p.plan, [key]: (p.plan[key] ?? 0) + 1 },
+        checks: id === 'check' ? [...p.checks, { day: '2027-01-01', wpm, accuracy: 97 }] : p.checks,
+      };
+    }
+    assert.ok(next.day < 2 || [...practiceChars(p)].length > 12);
+  }
+  assert.equal(nextStep(p), null);
+  assert.deepEqual([...days], [1, 2, 3, 4, 5, 6, 7, 8, 9]);
 });

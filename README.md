@@ -20,10 +20,20 @@ A free touch typing course for developers. Start with two keys, follow the hands
 8. Real code: JavaScript, TypeScript, React, Python, Java, Go, Rust, HTML, CSS, JSON, SQL, Git, shell, YAML and regular expressions
 9. Speed, from 30 to 60 words a minute
 
+- **Step by step:** each lesson moves from the new keys on their own, to reaches, to mixed keys, to real words or code. A last step repeats the words you missed or paused on.
 - **Lifelike hands:** 3D hands bend at every joint to put the right fingertip on the next key, and the opposite little finger holds Shift. Choose from four skin tones. You can hide the hands or the keyboard once you no longer need them.
 - **Stars:** one for passing (85% accuracy), two for 95% accuracy, three for also reaching the speed goal. Passing opens the next lesson.
 - **Skip ahead:** choose "Start here" on any stage.
-- **Progress:** a map of the keys you miss, a day streak, and a practice lesson built from your weak keys.
+- **Progress:** a map of the keys you miss, a day streak, and the keys you are slowest on.
+
+## The 7-day plan
+
+A daily route towards 60 words a minute, for developers: letters on days 1 to 3, quotes, numbers and brackets on day 4, operators and naming styles on day 5, real code on day 6, and speed on day 7. A one-minute check measures your speed on day 1 and at the end of every day from day 3. If you are below 60 after day 7, the plan adds days until you reach it.
+
+The practice rounds are new each time and can be used on their own:
+
+- **Your slow and missed keys:** built from your own accuracy and timing.
+- **Letter pairs**, **keywords and common words**, **symbol combos**, **sentence sprints** and **code sprints:** an amber marker moves a little faster than your last check, for you to stay ahead of.
 
 ## The typing test
 
@@ -59,7 +69,10 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 and three.js. Ther
 
 | Path | What's there |
 | --- | --- |
-| `src/lib/course/curriculum.ts` | Stages, lessons and the text they generate |
+| `src/lib/course/curriculum.ts` | Stages and lessons |
+| `src/lib/course/parts.ts` | The steps of a lesson and the text they generate |
+| `src/lib/course/practice.ts` | Practice rounds: slow keys, words, symbols, sprints and the one-minute check |
+| `src/lib/course/plan.ts` | The 7-day plan |
 | `src/lib/course/engine.ts` | Lesson typing rules, scoring and stars |
 | `src/lib/course/progress.ts` | Saved progress, unlocking and weak keys |
 | `src/components/course/KeyboardHands.tsx` | On-screen keyboard |
