@@ -81,6 +81,30 @@ export function scoreRuns(runs: Run[], goalWpm: number, timedSeconds?: number): 
   return { accuracy, wpm, stars, seconds: Math.round(ms / 1000) };
 }
 
+const LOWER = /[a-z]/;
+
+/** The same counts for every two letters typed in a row. The time is how long the second one took. */
+export function pairStats(...runs: Run[]): Record<string, KeyStat> {
+  const out: Record<string, KeyStat> = {};
+  for (const { text, pos, missed, times } of runs) {
+    for (let i = 1; i < pos; i++) {
+      // After a mistake the hand is out of place, so the key that follows says nothing about the pair.
+      if (!LOWER.test(text[i - 1]) || !LOWER.test(text[i]) || missed.has(i - 1)) continue;
+      const stat = (out[text[i - 1] + text[i]] ??= { hits: 0, misses: 0, ms: 0, timed: 0 });
+      if (missed.has(i)) {
+        stat.misses++;
+        continue;
+      }
+      stat.hits++;
+      if (times[i]) {
+        stat.ms += times[i];
+        stat.timed++;
+      }
+    }
+  }
+  return out;
+}
+
 /** Per-character hits, misses and time for everything typed so far. */
 export function keyStats(...runs: Run[]): Record<string, KeyStat> {
   const out: Record<string, KeyStat> = {};

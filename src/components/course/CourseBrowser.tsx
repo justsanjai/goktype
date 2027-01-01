@@ -47,7 +47,6 @@ const LessonRow: React.FC<{ lesson: Lesson; progress: CourseProgress | null; cur
   );
 };
 
-/** The stages down one side, and the lessons of the chosen stage beside them. */
 /** Beside the long list of stages: the keys a stage teaches, or the text of its next lesson. */
 const StagePreview: React.FC<{ stage: Stage; progress: CourseProgress | null }> = ({ stage, progress }) => {
   const keys = stage.lessons.flatMap((l) => l.keys);
@@ -56,7 +55,7 @@ const StagePreview: React.FC<{ stage: Stage; progress: CourseProgress | null }> 
     <div className="mt-5 hidden border-t border-[var(--line)] px-3 pb-2 pt-7 md:block">
       <h4 className="title-sm mb-4">{keys.length ? 'Keys in this stage' : lesson.title}</h4>
       {keys.length ? (
-        <Board className="max-w-4xl" lit={new Set(keys.map((k) => strokeFor(k)?.key.code ?? ''))} />
+        <Board lit={new Set(keys.map((k) => strokeFor(k)?.key.code ?? ''))} />
       ) : (
         <>
           <pre className="overflow-hidden whitespace-pre-wrap font-mono text-[15px] leading-[1.8] text-[var(--sub-color)]">{lessonParts(lesson).at(-1)!.text}</pre>
@@ -67,6 +66,7 @@ const StagePreview: React.FC<{ stage: Stage; progress: CourseProgress | null }> 
   );
 };
 
+/** The stages down one side, and the lessons of the chosen stage beside them. */
 export const CourseBrowser: React.FC<{ progress: CourseProgress | null }> = ({ progress }) => {
   const next = currentLesson(progress);
   const [chosen, setChosen] = useState<string | null>(null);

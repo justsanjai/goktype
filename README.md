@@ -20,25 +20,26 @@ A free touch typing course for developers. Start with two keys, follow the hands
 8. Real code, in 15 languages and tools
 9. Speed, from 30 to 60 words a minute
 
-Ten topics are open from the start: terminal, Git, web pages, data and APIs, algorithms, React, testing, AI with Python, deploying, and writing at work.
+Thirteen topics are open from the start: terminal, Git, web pages, data and APIs, algorithms, interview problems, React, TypeScript types, testing, regular expressions, AI with Python, deploying, and writing at work.
 
 - **Step by step:** each lesson moves from the new keys on their own, to reaches, to mixed keys, to real words or code. A last step repeats the words you missed or paused on.
 - **Lifelike hands:** 3D hands bend at every joint to put the right fingertip on the next key, and the opposite little finger holds Shift. Choose from four skin tones. You can hide the hands or the keyboard once you no longer need them.
 - **Which finger?** [Press any key](https://typing.gokgok.in/fingers) and watch the hand that takes it. In lessons, you can choose to blank the keys you already know.
 - **Stars:** one for passing (85% accuracy), two for 95% accuracy, three for also reaching the speed goal. Passing opens the next lesson.
 - **Skip ahead:** choose "Start here" on any stage, or take the [start check](https://typing.gokgok.in/start). It measures letters, punctuation, numbers and symbols in about two minutes and opens the stage that fits.
-- **Progress:** speed over time, a calendar of practice days, a map of the keys you miss, how each finger does, this week against the last, and milestones.
+- **Progress:** speed over time, a calendar of practice days, a map of the keys you miss, your slowest letter pairs, how each finger does, this week against the last, and milestones.
 - **Search:** press `Ctrl` + `K` (`⌘` + `K` on a Mac) to jump to any lesson, practice round or page.
 - **Backup:** save everything to a file from Settings, and restore it in another browser.
 
 ## The 7-day plan
 
-A daily route towards 60 words a minute, for developers: letters on days 1 to 3, quotes, numbers and brackets on day 4, operators and naming styles on day 5, real code on day 6, and speed on day 7. A one-minute check measures your speed on day 1 and at the end of every day from day 3. If you are below 60 after day 7, the plan adds days until you reach it.
+A daily route towards 60 words a minute (or 40, 80 or 100, as you choose), for developers: letters on days 1 to 3, quotes, numbers and brackets on day 4, operators and naming styles on day 5, real code on day 6, and speed on day 7. A one-minute check measures your speed on day 1 and at the end of every day from day 3. If you are below your goal after day 7, the plan adds days until you reach it.
 
 The practice rounds are new each time and can be used on their own:
 
 - **Your slow and missed keys:** built from your own accuracy and timing.
-- **Letter pairs**, **keywords and common words**, **symbol combos**, **sentence sprints** and **code sprints:** a marker moves a little faster than your last check, for you to stay ahead of.
+- **Letter pairs:** your own slowest pairs first, then the most common ones.
+- **Keywords and common words**, **symbol combos**, **sentence sprints** and **code sprints:** a marker moves a little faster than your last check, for you to stay ahead of.
 
 **Word rain** is a game: type each word before it lands. The words get faster as you clear them.
 

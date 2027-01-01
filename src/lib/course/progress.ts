@@ -19,6 +19,8 @@ export interface LessonRecord {
 export interface CourseProgress {
   lessons: Record<string, LessonRecord>;
   keys: Record<string, KeyStat>;
+  /** Two letters in a row, keyed "th". */
+  pairs: Record<string, KeyStat>;
   /** Practice seconds per local day, keyed YYYY-MM-DD. */
   days: Record<string, number>;
   /** Stages opened early with "Start here". */
@@ -33,7 +35,14 @@ export interface CourseProgress {
   plan: Record<string, number>;
   /** Best score in each game. */
   games: Record<string, number>;
+  /** Words a minute to work towards. */
+  goal: number;
 }
+
+/** Words a minute the week plan works towards at first. */
+export const GOAL_WPM = 60;
+/** Every goal there is to choose from. */
+export const GOALS = [40, 60, 80, 100];
 
 export interface Check {
   day: string;
@@ -44,6 +53,7 @@ export interface Check {
 const EMPTY: CourseProgress = {
   lessons: {},
   keys: {},
+  pairs: {},
   days: {},
   opened: [],
   checks: [],
@@ -51,6 +61,7 @@ const EMPTY: CourseProgress = {
   planStart: null,
   plan: {},
   games: {},
+  goal: GOAL_WPM,
 };
 
 let current: CourseProgress | null = null;
@@ -65,6 +76,7 @@ function load(): CourseProgress {
     return {
       lessons: isObject(raw.lessons) ? raw.lessons : {},
       keys: isObject(raw.keys) ? raw.keys : {},
+      pairs: isObject(raw.pairs) ? raw.pairs : {},
       days: isObject(raw.days) ? raw.days : {},
       opened: Array.isArray(raw.opened) ? raw.opened : [],
       checks: Array.isArray(raw.checks) ? raw.checks : [],
@@ -72,6 +84,7 @@ function load(): CourseProgress {
       planStart: typeof raw.planStart === 'string' ? raw.planStart : null,
       plan: isObject(raw.plan) ? raw.plan : {},
       games: isObject(raw.games) ? raw.games : {},
+      goal: GOALS.includes(raw.goal) ? raw.goal : GOAL_WPM,
     };
   } catch {
     return EMPTY;
@@ -130,12 +143,10 @@ export function breakDue(): boolean {
   return true;
 }
 
-/** Save the keys and time of one finished part, so leaving a lesson halfway keeps them. */
-export function recordKeys(keys: Record<string, KeyStat>, seconds: number): void {
-  const p = snapshot();
-  const nextKeys = { ...p.keys };
-  for (const [c, s] of Object.entries(keys)) {
-    const old = nextKeys[c];
+function addStats(saved: Record<string, KeyStat>, fresh: Record<string, KeyStat>): Record<string, KeyStat> {
+  const next = { ...saved };
+  for (const [c, s] of Object.entries(fresh)) {
+    const old = next[c];
     const sum = {
       hits: (old?.hits ?? 0) + s.hits,
       misses: (old?.misses ?? 0) + s.misses,
@@ -145,12 +156,18 @@ export function recordKeys(keys: Record<string, KeyStat>, seconds: number): void
     };
     // Keep roughly the last 200 presses, so a key that has improved stops counting as weak.
     const keep = sum.hits + sum.misses > 200 ? 0.5 : 1;
-    nextKeys[c] = { hits: sum.hits * keep, misses: sum.misses * keep, ms: sum.ms * keep, timed: sum.timed * keep };
+    next[c] = { hits: sum.hits * keep, misses: sum.misses * keep, ms: sum.ms * keep, timed: sum.timed * keep };
   }
+  return next;
+}
+
+/** Save the keys and time of one finished part, so leaving a lesson halfway keeps them. */
+export function recordKeys(keys: Record<string, KeyStat>, seconds: number, pairs: Record<string, KeyStat> = {}): void {
+  const p = snapshot();
   const now = Date.now();
   stretch = { from: now - stretch.last > REST_MS + seconds * 1000 ? now - seconds * 1000 : stretch.from, last: now };
   const today = dayKey(new Date());
-  save({ ...p, keys: nextKeys, days: { ...p.days, [today]: (p.days[today] ?? 0) + Math.max(1, seconds) } });
+  save({ ...p, keys: addStats(p.keys, keys), pairs: addStats(p.pairs, pairs), days: { ...p.days, [today]: (p.days[today] ?? 0) + Math.max(1, seconds) } });
 }
 
 export function recordLesson(lesson: Pick<Lesson, 'id'>, score: Score): void {
@@ -193,6 +210,10 @@ export function recordGame(id: string, score: number, keys: Record<string, KeySt
 export function startPlan(): void {
   const p = snapshot();
   if (!p.planStart) save({ ...p, planStart: dayKey(new Date()) });
+}
+
+export function setGoal(goal: number): void {
+  save({ ...snapshot(), goal });
 }
 
 export function openStage(stageId: string): void {
@@ -242,6 +263,22 @@ export function slowness(p: CourseProgress, char: string): number {
   const s = p.keys[char];
   return average && (s?.timed ?? 0) >= 6 ? meanMs([s]) / average : 1;
 }
+
+/** How much slower than your average pair: 1.5 means half as slow again. */
+export function pairSlowness(p: CourseProgress, pair: string): number {
+  const average = meanMs(Object.values(p.pairs));
+  const s = p.pairs[pair];
+  return average && s?.timed >= 4 ? meanMs([s]) / average : 1;
+}
+
+/** Letter pairs that cost the most time in all: slow ones first, and the more often typed the sooner. */
+export const slowPairs = (p: CourseProgress, limit = 4): string[] =>
+  Object.entries(p.pairs)
+    .map(([pair, s]): [string, number, number] => [pair, pairSlowness(p, pair), s.timed])
+    .filter(([, slow]) => slow >= 1.25)
+    .sort(([, a, n], [, b, m]) => (b - 1) * m - (a - 1) * n)
+    .slice(0, limit)
+    .map(([pair]) => pair);
 
 /** Characters typed right almost every time, over enough presses to be sure. */
 export const mastered = (p: CourseProgress): Set<string> =>

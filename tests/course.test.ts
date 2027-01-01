@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ALL_CHARS, COURSE, LESSONS, STAGES, TOPIC_STAGES, lessonById } from '../src/lib/course/curriculum.ts';
-import { isDone, keyStats, press, scoreRuns, startRun, type Run } from '../src/lib/course/engine.ts';
+import { isDone, keyStats, pairStats, press, scoreRuns, startRun, type Run } from '../src/lib/course/engine.ts';
 import { KEYS, reachOf, strokeFor } from '../src/lib/course/keyboard.ts';
 import { fixPart, layoutText, lessonParts, TILES, wordsFor } from '../src/lib/course/parts.ts';
 import { DAYS, actionAfter, nextStep, planStepFor } from '../src/lib/course/plan.ts';
@@ -10,7 +10,7 @@ import { MILESTONES, longestStreak, newlyReached } from '../src/lib/course/miles
 import { placement, placementLesson, verdict } from '../src/lib/course/placement.ts';
 import { newRain, rain, spawnDelay, type Rain } from '../src/lib/course/rain.ts';
 import { cleanCode, codeParts } from '../src/lib/course/ownCode.ts';
-import { byFinger, currentLesson, isUnlocked, mastered, practiceChars, span, weakKeys, type CourseProgress } from '../src/lib/course/progress.ts';
+import { byFinger, currentLesson, isUnlocked, mastered, practiceChars, slowPairs, span, weakKeys, type CourseProgress } from '../src/lib/course/progress.ts';
 import { SHORTCUT_SETS, matches, strokesOf, type Press } from '../src/lib/course/shortcuts.ts';
 import { LANGUAGES, codeTokens, pieceOfDay, snippetKey } from '../src/lib/course/snippets.ts';
 
@@ -28,7 +28,7 @@ const typeAll = (text: string, msPerKey: number, wrongAt: number[] = []) => {
 const scoreRun = (run: Run, goal: number) => scoreRuns([run], goal);
 
 const progress = (over: Partial<CourseProgress> = {}): CourseProgress => ({
-  lessons: {}, keys: {}, days: {}, opened: [], checks: [], rounds: {}, planStart: '2027-01-01', plan: {}, games: {}, ...over,
+  lessons: {}, keys: {}, days: {}, opened: [], checks: [], rounds: {}, planStart: '2027-01-01', plan: {}, games: {}, pairs: {}, goal: 60, ...over,
 });
 const passed = { stars: 1, bestWpm: 20, bestAccuracy: 90, attempts: 1 };
 
@@ -133,7 +133,7 @@ test('key drills fill every screen of tiles, and lines of words are even', () =>
 });
 
 test('practice can be typed, changes each round and stays within the learned keys', () => {
-  const input = { round: 0, pace: 30, weak: ['q', ';'], known: ALL_CHARS };
+  const input = { round: 0, pace: 30, goal: 60, weak: ['q', ';'], pairs: [], known: ALL_CHARS };
   for (const id of PRACTICE_IDS) {
     const text = (round: number) => practiceLesson(id, { ...input, round }).parts!.map((p) => p.text).join(' ');
     assert.notEqual(text(0), text(1), id);
@@ -165,6 +165,27 @@ test('the last step repeats missed words, and is left out after a clean run', ()
   const part = { title: '', text: 'const user await' };
   assert.equal(fixPart([part], [typeAll(part.text, 200)]), null);
   assert.equal(fixPart([part], [typeAll(part.text, 200, [7])])!.text, 'user user user');
+});
+
+test('pairs are timed within a word, and slow ones are practised first', () => {
+  const stats = pairStats(typeAll('the then', 100, [5]));
+  assert.deepEqual(Object.keys(stats).sort(), ['en', 'he', 'th'], 'no pair across the space');
+  assert.deepEqual(stats.th, { hits: 1, misses: 1, ms: 100, timed: 1 });
+  assert.equal(stats.he.hits, 1, 'the key after a mistake is left out');
+
+  const stat = (ms: number, timed: number) => ({ hits: timed, misses: 0, ms: ms * timed, timed });
+  const pairs = { er: stat(100, 40), in: stat(100, 40), th: stat(200, 20), zz: stat(260, 5), qu: stat(900, 2) };
+  assert.deepEqual(slowPairs(progress({ pairs })), ['th', 'zz'], 'costly first, and too few presses do not count');
+  const { parts } = practiceLesson('pairs', { round: 0, pace: 30, goal: 60, weak: [], pairs: ['th'], known: ALL_CHARS });
+  assert.match(parts![0].title, /slow one: "th"/);
+  assert.equal(parts!.length, 4);
+});
+
+test('a higher goal carries the plan on', () => {
+  const plan = Object.fromEntries(DAYS.flatMap((d, n) => d.steps.map((s, i) => [`${n + 1}.${i}`, s.kind === 'practice' ? s.rounds : 0])));
+  const done = { lessons: Object.fromEntries(LESSONS.map((l) => [l.id, passed])), plan, checks: [{ day: '2027-01-07', wpm: 63, accuracy: 96 }] };
+  assert.equal(nextStep(progress(done)), null);
+  assert.equal(nextStep(progress({ ...done, goal: 80 }))?.day, 8);
 });
 
 test('weak keys are the missed ones and the slow letters', () => {
