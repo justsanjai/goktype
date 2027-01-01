@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ALL_CHARS, LESSONS, STAGES, lessonById } from '../src/lib/course/curriculum.ts';
+import { ALL_CHARS, COURSE, LESSONS, STAGES, TOPIC_STAGES, lessonById } from '../src/lib/course/curriculum.ts';
 import { isDone, keyStats, press, scoreRuns, startRun, type Run } from '../src/lib/course/engine.ts';
 import { KEYS, strokeFor } from '../src/lib/course/keyboard.ts';
 import { fixPart, layoutText, lessonParts, TILES, wordsFor } from '../src/lib/course/parts.ts';
 import { DAYS, actionAfter, nextStep, planStepFor } from '../src/lib/course/plan.ts';
 import { PRACTICE_IDS, practiceLesson } from '../src/lib/course/practice.ts';
 import { cleanCode, codeParts } from '../src/lib/course/ownCode.ts';
-import { practiceChars, weakKeys, type CourseProgress } from '../src/lib/course/progress.ts';
+import { currentLesson, isUnlocked, practiceChars, weakKeys, type CourseProgress } from '../src/lib/course/progress.ts';
+import { SHORTCUT_SETS, matches, strokesOf, type Press } from '../src/lib/course/shortcuts.ts';
 import { LANGUAGES, snippetKey } from '../src/lib/course/snippets.ts';
 
 const typeAll = (text: string, msPerKey: number, wrongAt: number[] = []) => {
@@ -252,4 +253,44 @@ test('indentation at the start of a text is skipped and not counted', () => {
   run = press(run, 'a', 0);
   assert.ok(isDone(run));
   assert.deepEqual(Object.keys(keyStats(run)), ['a']);
+});
+
+test('topics are open from the start and do not move the place in the course', () => {
+  assert.equal(COURSE.length + TOPIC_STAGES.flatMap((s) => s.lessons).length, LESSONS.length);
+  const topic = TOPIC_STAGES[0].lessons[3];
+  assert.ok(isUnlocked(progress(), topic));
+  assert.ok(!isUnlocked(progress(), COURSE[5]));
+  assert.equal(currentLesson(progress({ lessons: { [topic.id]: passed } })).id, COURSE[0].id);
+  assert.equal(currentLesson(progress({ lessons: { [COURSE[0].id]: passed } })).id, COURSE[1].id);
+});
+
+test('every shortcut can be pressed, and the browser does not take it first', () => {
+  const event = (key: string, code: string, held: Partial<Press> = {}): Press => ({ key, code, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...held });
+  const named = /^(F\d+|Up|Down|Left|Right|Home|End|Enter|Esc|Tab|Backspace)$/;
+  for (const set of SHORTCUT_SETS) {
+    for (const shortcut of set.list) {
+      for (const mac of [false, true]) {
+        for (const { mods, key } of strokesOf(shortcut, set, mac)) {
+          const at = `${set.id}: ${shortcut.does}`;
+          assert.ok(named.test(key) || strokeFor(key.toLowerCase()) || strokeFor(key), at);
+          assert.ok(mods.every((m) => ['Ctrl', 'Cmd', 'Alt', 'Shift'].includes(m)), at);
+          if (mods.includes(mac ? 'Cmd' : 'Ctrl')) assert.ok(!['W', 'T', 'N', 'Q'].includes(key), at);
+        }
+      }
+    }
+  }
+  const find = (id: string, does: string, mac = false) => {
+    const set = SHORTCUT_SETS.find((s) => s.id === id)!;
+    return strokesOf(set.list.find((s) => s.does === does)!, set, mac);
+  };
+  const [remove] = find('vscode-edit', 'Delete the line');
+  assert.ok(matches(remove, event('K', 'KeyK', { ctrlKey: true, shiftKey: true })));
+  assert.ok(!matches(remove, event('k', 'KeyK', { ctrlKey: true })));
+  const [bracket] = find('vscode-move', 'Jump to the matching bracket');
+  assert.ok(matches(bracket, event('|', 'Backslash', { ctrlKey: true, shiftKey: true })));
+  const [bottom] = find('vim-move', 'Go to the bottom of the file');
+  assert.ok(matches(bottom, event('G', 'KeyG', { shiftKey: true })));
+  assert.ok(!matches(bottom, event('g', 'KeyG')));
+  assert.equal(find('vim-edit', 'Save and quit').length, 4);
+  assert.ok(matches(find('vscode-edit', 'Save the file', true)[0], event('s', 'KeyS', { metaKey: true })));
 });

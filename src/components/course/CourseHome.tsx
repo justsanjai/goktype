@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Flame } from 'lucide-react';
-import { LESSONS, STAGES } from '@/lib/course/curriculum';
+import { COURSE, LESSONS, STAGES } from '@/lib/course/curriculum';
 import { dayAt, nextStep, stepAction } from '@/lib/course/plan';
 import { GOAL_WPM } from '@/lib/course/practice';
 import { currentLesson, secondsToday, starsFor, streak, useProgress, weakKeys, type CourseProgress } from '@/lib/course/progress';
@@ -18,7 +18,7 @@ const Intro: React.FC = () => (
   <section className="wrap pt-12 text-center sm:pt-20">
     <h1 className="title-xl mx-auto max-w-4xl">Type code without looking down</h1>
     <p className="lead mx-auto mt-5 max-w-2xl">
-      Start with two keys and follow the hands. {LESSONS.length} short lessons take you from the home row to brackets, operators and real code.
+      Start with two keys and follow the hands. {LESSONS.length} short lessons take you from the home row to real code, Git and the terminal.
     </p>
     <div className="mt-8 flex flex-wrap justify-center gap-3">
       <Link href={`/lesson/${LESSONS[0].id}`} className="btn-primary btn-lg">
@@ -63,7 +63,7 @@ const Today: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
       <div className="flex flex-col items-start justify-between gap-10 rounded-[28px] bg-[var(--main-soft)] p-7 sm:p-9 md:col-span-2">
         <div>
           <p className="font-medium text-[var(--main-color)]">
-            Lesson {lesson.number} of {LESSONS.length}, {stage.title.toLowerCase()}
+            Lesson {lesson.number} of {COURSE.length}, {stage.title.toLowerCase()}
           </p>
           <h1 className="title-lg mt-2">{lesson.title}</h1>
           <p className="lead mt-3 max-w-md">{lesson.tip}</p>

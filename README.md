@@ -8,7 +8,7 @@ A free touch typing course for developers. Start with two keys, follow the hands
 
 ## The course
 
-101 lessons in nine stages:
+159 lessons. The course has nine stages, each opening after the one before it:
 
 1. Home row
 2. Top row
@@ -17,8 +17,10 @@ A free touch typing course for developers. Start with two keys, follow the hands
 5. Numbers
 6. Code symbols
 7. Developer patterns: naming styles, operators, strings and comments
-8. Real code: JavaScript, TypeScript, React, Python, Java, Go, Rust, HTML, CSS, JSON, SQL, Git, shell, YAML and regular expressions
+8. Real code, in 15 languages and tools
 9. Speed, from 30 to 60 words a minute
+
+Six topics are open from the start: terminal, Git, web pages, data and APIs, algorithms, and writing at work.
 
 - **Step by step:** each lesson moves from the new keys on their own, to reaches, to mixed keys, to real words or code. A last step repeats the words you missed or paused on.
 - **Lifelike hands:** 3D hands bend at every joint to put the right fingertip on the next key, and the opposite little finger holds Shift. Choose from four skin tones. You can hide the hands or the keyboard once you no longer need them.
@@ -40,6 +42,10 @@ The practice rounds are new each time and can be used on their own:
 ## The code library
 
 More than 90 short pieces in 18 languages and tools, from TypeScript and Python to SQL, Git and Docker. Type one to set a speed, and a marker moves at that speed the next time. You can also paste a file of your own. It is cut into steps of about ten lines and stays in your browser.
+
+## Shortcuts
+
+Six sets to learn by pressing them: text boxes, VS Code (editing and navigation), the terminal, and Vim (movement and editing). You go through a set once with the keys showing, then from memory in a new order. Missed ones come back at the end. Mac keys are shown on a Mac.
 
 ## The typing test
 
@@ -75,10 +81,12 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 and three.js. Ther
 
 | Path | What's there |
 | --- | --- |
-| `src/lib/course/curriculum.ts` | Stages and lessons |
+| `src/lib/course/curriculum.ts` | The nine stages of the course |
+| `src/lib/course/topics.ts` | The topics |
 | `src/lib/course/parts.ts` | The steps of a lesson and the text they generate |
 | `src/lib/course/practice.ts` | Practice rounds: slow keys, words, symbols, sprints and the one-minute check |
 | `src/lib/course/snippets.ts` | The code library |
+| `src/lib/course/shortcuts.ts` | Shortcut sets |
 | `src/lib/course/ownCode.ts` | Cleaning and splitting pasted code |
 | `src/lib/course/plan.ts` | The 7-day plan |
 | `src/lib/course/engine.ts` | Lesson typing rules, scoring and stars |
