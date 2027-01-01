@@ -27,6 +27,12 @@ export interface Lesson {
   seconds?: number;
   /** Ready-made parts, for practice built outside the course. */
   parts?: Part[];
+  /** Save a best result, for texts outside the course that can be typed again. */
+  keepBest?: boolean;
+  /** Page to go back to, when it is not the course or the practice page. */
+  home?: string;
+  /** What to offer after passing, when it is not decided by the course or the plan. */
+  then?: { label: string; href: string };
 }
 
 export interface Stage {

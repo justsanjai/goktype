@@ -432,6 +432,20 @@ input[type='range']::-moz-range-thumb {
 .card { border-radius: 28px; background: var(--surface); }
 
 /* A list of options or lessons: one surface, rows split by hairlines. */
+.chip {
+  display: inline-flex; align-items: center; height: 2.5rem; padding: 0 1rem; border-radius: 999px;
+  background: var(--surface); font-size: 15px; font-weight: 500; transition: background-color 0.15s;
+}
+.chip:hover { background: var(--surface-strong); }
+.chip[aria-current] { background: var(--main-color); color: var(--on-main); }
+
+.field-box {
+  width: 100%; padding-inline: 1rem; border-radius: 16px; background: var(--bg-color);
+  box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-color);
+}
+.field-box::placeholder { color: var(--sub-color); }
+.field-box:focus { outline: 2px solid var(--main-color); outline-offset: -1px; }
+
 .rows { border-radius: 24px; background: var(--surface); overflow: hidden; }
 .rows > * + * { position: relative; }
 .rows > * + *::before { content: ''; position: absolute; inset: 0 1.25rem auto; height: 1px; background: var(--line); }

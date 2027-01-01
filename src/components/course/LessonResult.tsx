@@ -6,7 +6,7 @@ import type { Lesson } from '@/lib/course/curriculum';
 import { GOOD_ACCURACY, PASS_ACCURACY, type Score } from '@/lib/course/engine';
 import { charName } from '@/lib/course/keyboard';
 import { GOAL_WPM } from '@/lib/course/practice';
-import type { LessonOutcome } from './LessonPlayer';
+import { homeOf, type LessonOutcome } from './LessonPlayer';
 import { Figures } from './Figures';
 import { Stars } from './Stars';
 
@@ -41,6 +41,8 @@ export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onR
   const passed = score.stars > 0 || isCheck;
   // The next plan step can be another round of this same practice, which a link would not restart.
   const again = next.href === `/practice/${lesson.id}`;
+  const best = outcome.before.lessons[lesson.id]?.bestWpm ?? 0;
+  const newBest = passed && best > 0 && score.wpm > best;
   const mainRef = useRef<HTMLElement | null>(null);
 
   // Wait before taking focus, so the last keys of a fast finish do not press the button.
@@ -76,7 +78,7 @@ export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onR
     >
       {!isCheck && <Stars count={score.stars} size="w-16 h-16" animate />}
       <div>
-        <h2 className="title-xl">{isCheck ? `${score.wpm} words a minute` : HEADLINES[score.stars]}</h2>
+        <h2 className="title-xl">{isCheck ? `${score.wpm} words a minute` : newBest && lesson.keepBest ? 'New best' : HEADLINES[score.stars]}</h2>
         <p className="lead mt-3">{isCheck ? checkAdvice(outcome) : advice(score, lesson.goalWpm)}</p>
       </div>
 
@@ -85,7 +87,8 @@ export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onR
         items={[
           [`${score.accuracy}%`, 'accuracy'],
           [String(score.wpm), 'words a minute'],
-          [String(lesson.goalWpm), 'speed goal'],
+          ...(lesson.keepBest && best ? [] : [[String(lesson.goalWpm), 'speed goal'] as [string, string]]),
+          ...(best ? [[String(best), newBest ? 'best before this' : 'your best'] as [string, string]] : []),
         ]}
       />
 
@@ -108,8 +111,8 @@ export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onR
           </button>
         )}
         {!passed && (
-          <Link href="/" className="btn-quiet btn-lg">
-            All lessons
+          <Link href={homeOf(lesson)} className="btn-quiet btn-lg">
+            {lesson.number ? 'All lessons' : 'Back'}
           </Link>
         )}
       </div>

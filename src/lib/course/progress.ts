@@ -174,6 +174,9 @@ export const resetProgress = (): void => save(EMPTY);
 
 export const starsFor = (p: CourseProgress | null, id: string): number => p?.lessons[id]?.stars ?? 0;
 
+/** Best passing speed in a lesson or a saved piece of code, or 0. */
+export const bestFor = (p: CourseProgress | null, id: string): number => p?.lessons[id]?.bestWpm ?? 0;
+
 export function isUnlocked(p: CourseProgress | null, lesson: Lesson): boolean {
   if (lesson.number === 1 || starsFor(p, lesson.id) > 0) return true;
   if (starsFor(p, LESSONS[lesson.number - 2].id) > 0) return true;
@@ -230,6 +233,9 @@ export function practicePace(p: CourseProgress): number {
   const last = p.checks.at(-1);
   return last ? Math.min(150, Math.max(15, Math.round(last.wpm * 1.1) + 1)) : 20;
 }
+
+/** Code is slower to type than prose, so a first try at a piece of code aims lower. */
+export const codePace = (p: CourseProgress): number => Math.round(practicePace(p) * 0.7);
 
 /** Characters practice may use: only what someone on the plan has learned, or the whole keyboard for everyone else. */
 export function practiceChars(p: CourseProgress): string {

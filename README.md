@@ -37,6 +37,10 @@ The practice rounds are new each time and can be used on their own:
 - **Your slow and missed keys:** built from your own accuracy and timing.
 - **Letter pairs**, **keywords and common words**, **symbol combos**, **sentence sprints** and **code sprints:** a marker moves a little faster than your last check, for you to stay ahead of.
 
+## The code library
+
+More than 90 short pieces in 18 languages and tools, from TypeScript and Python to SQL, Git and Docker. Type one to set a speed, and a marker moves at that speed the next time. You can also paste a file of your own. It is cut into steps of about ten lines and stays in your browser.
+
 ## The typing test
 
 Timed tests, word counts, quotes and free typing, with speed, accuracy, steadiness, a second-by-second graph, personal bests and history. Keyboard and hands are optional here too.
@@ -74,6 +78,8 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 and three.js. Ther
 | `src/lib/course/curriculum.ts` | Stages and lessons |
 | `src/lib/course/parts.ts` | The steps of a lesson and the text they generate |
 | `src/lib/course/practice.ts` | Practice rounds: slow keys, words, symbols, sprints and the one-minute check |
+| `src/lib/course/snippets.ts` | The code library |
+| `src/lib/course/ownCode.ts` | Cleaning and splitting pasted code |
 | `src/lib/course/plan.ts` | The 7-day plan |
 | `src/lib/course/engine.ts` | Lesson typing rules, scoring and stars |
 | `src/lib/course/progress.ts` | Saved progress, unlocking and weak keys |

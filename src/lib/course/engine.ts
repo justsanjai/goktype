@@ -37,7 +37,8 @@ export const GOOD_ACCURACY = 95;
 
 export const startRun = (text: string): Run => ({
   text,
-  pos: 0,
+  // A piece cut from the middle of a file can start indented, and indentation is never typed.
+  pos: Math.max(0, text.search(/\S/)),
   missed: new Set(),
   typed: 0,
   activeMs: 0,
@@ -84,7 +85,7 @@ export function scoreRuns(runs: Run[], goalWpm: number, timedSeconds?: number): 
 export function keyStats(...runs: Run[]): Record<string, KeyStat> {
   const out: Record<string, KeyStat> = {};
   for (const run of runs) {
-    let lineStart = false;
+    let lineStart = true;
     for (let i = 0; i < run.pos; i++) {
       const c = run.text[i];
       if (lineStart && c === ' ') continue;
