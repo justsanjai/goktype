@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import type { KeyStat, Score } from './engine.ts';
 import { PROGRESS_KEY } from '../storage/keys.ts';
-import { ALL_CHARS, LESSONS, STAGES, type Lesson } from './curriculum.ts';
+import { ALL_CHARS, COURSE, LESSONS, STAGES, TOPIC_STAGES, type Lesson } from './curriculum.ts';
 
 const KEY = PROGRESS_KEY;
 
@@ -130,7 +130,7 @@ export function recordKeys(keys: Record<string, KeyStat>, seconds: number): void
   save({ ...p, keys: nextKeys, days: { ...p.days, [today]: (p.days[today] ?? 0) + Math.max(1, seconds) } });
 }
 
-export function recordLesson(lesson: Lesson, score: Score): void {
+export function recordLesson(lesson: Pick<Lesson, 'id'>, score: Score): void {
   const p = snapshot();
   const old = p.lessons[lesson.id];
   save({
@@ -177,17 +177,19 @@ export const starsFor = (p: CourseProgress | null, id: string): number => p?.les
 /** Best passing speed in a lesson or a saved piece of code, or 0. */
 export const bestFor = (p: CourseProgress | null, id: string): number => p?.lessons[id]?.bestWpm ?? 0;
 
+const TOPICS = new Set(TOPIC_STAGES.map((s) => s.id));
+
 export function isUnlocked(p: CourseProgress | null, lesson: Lesson): boolean {
-  if (lesson.number === 1 || starsFor(p, lesson.id) > 0) return true;
+  if (lesson.number === 1 || TOPICS.has(lesson.stageId) || starsFor(p, lesson.id) > 0) return true;
   if (starsFor(p, LESSONS[lesson.number - 2].id) > 0) return true;
   const stage = STAGES.find((s) => s.id === lesson.stageId);
   return stage?.lessons[0].id === lesson.id && !!p?.opened.includes(lesson.stageId);
 }
 
-/** The next lesson to take: the first open, unfinished one in the furthest stage reached. */
+/** The next lesson of the course to take: the first open, unfinished one in the furthest stage reached. */
 export function currentLesson(p: CourseProgress | null): Lesson {
   let furthest = -1;
-  LESSONS.forEach((l, i) => {
+  COURSE.forEach((l, i) => {
     if (starsFor(p, l.id) > 0) furthest = i;
   });
   const openedFirst = (p?.opened ?? [])
@@ -195,7 +197,7 @@ export function currentLesson(p: CourseProgress | null): Lesson {
     .filter((l): l is Lesson => !!l && starsFor(p, l.id) === 0)
     .sort((a, b) => b.number - a.number)[0];
   if (openedFirst && openedFirst.number - 1 > furthest) return openedFirst;
-  return LESSONS[Math.min(furthest + 1, LESSONS.length - 1)];
+  return COURSE[Math.min(furthest + 1, COURSE.length - 1)];
 }
 
 const isLetter = (c: string) => /^[a-z]$/.test(c);

@@ -39,7 +39,7 @@ const CODE_LINES = [
     LESSONS.filter((l) => l.kind === 'code')
       .flatMap((l) => l.text?.split('\n') ?? [])
       .map((line) => line.trim())
-      .filter((line) => line.length >= 14 && line.length <= 46)
+      .filter((line) => line.length >= 14 && line.length <= 46 && !/^[<>=]{7}/.test(line))
   ),
 ];
 

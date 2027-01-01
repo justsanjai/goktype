@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { CornerDownLeft, Search } from 'lucide-react';
 import { LESSONS, STAGES } from '@/lib/course/curriculum';
 import { PRACTICE, PRACTICE_IDS } from '@/lib/course/practice';
+import { SHORTCUT_SETS } from '@/lib/course/shortcuts';
 import { LANGUAGES } from '@/lib/course/snippets';
 import { currentLesson, isUnlocked, useProgress, type CourseProgress } from '@/lib/course/progress';
 import { Modal } from './ui/Modal';
@@ -25,7 +26,10 @@ const PAGES: Item[] = [
   { title: 'Progress', href: '/progress', group: 'Page', more: 'statistics history streak' },
 ];
 
-const PRACTICE_ITEMS: Item[] = PRACTICE_IDS.map((id) => ({ title: PRACTICE[id], href: `/practice/${id}`, group: 'Practice' }));
+const PRACTICE_ITEMS: Item[] = [
+  ...PRACTICE_IDS.map((id) => ({ title: PRACTICE[id], href: `/practice/${id}`, group: 'Practice' })),
+  ...SHORTCUT_SETS.map((s) => ({ title: s.title, href: `/shortcuts/${s.id}`, group: 'Shortcuts', more: 'shortcuts hotkeys keyboard' })),
+];
 
 const CODE_ITEMS: Item[] = [
   { title: 'Your own code', href: '/code/own', group: 'Practice', more: 'paste file custom' },

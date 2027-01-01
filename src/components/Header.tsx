@@ -66,7 +66,7 @@ export const PAGES = [
 /** Site header, with the pages along the bottom of the screen on phones. */
 export const Header: React.FC = () => {
   const pathname = usePathname();
-  const current = (href: string) => (pathname === href || (href === '/practice' && pathname.startsWith('/code')) ? 'page' : undefined);
+  const current = (href: string) => (pathname === href || (href === '/practice' && pathname.startsWith('/code/')) ? 'page' : undefined);
   return (
     <>
       <header className="topbar chrome select-none">

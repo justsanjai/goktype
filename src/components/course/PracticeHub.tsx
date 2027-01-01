@@ -4,9 +4,11 @@ import React from 'react';
 import Link from 'next/link';
 import { ChevronRight, Combine, Gauge, ClipboardPaste, MessageSquareText, Target, Type, Code2, Braces, type LucideIcon } from 'lucide-react';
 import { PRACTICE, type PracticeId } from '@/lib/course/practice';
-import { bestFor, practicePace, useProgress } from '@/lib/course/progress';
+import { bestFor, practicePace, starsFor, useProgress } from '@/lib/course/progress';
+import { SHORTCUT_SETS, shortcutKey } from '@/lib/course/shortcuts';
 import { LANGUAGES, snippetKey } from '@/lib/course/snippets';
 import { PageTitle, Shell } from '../Shell';
+import { Stars } from './Stars';
 
 const DRILLS: { id: PracticeId | 'own'; text: string; icon: LucideIcon }[] = [
   { id: 'keys', text: 'Built from what slows you down most right now.', icon: Target },
@@ -44,6 +46,27 @@ export const PracticeHub: React.FC = () => {
               </Link>
             </li>
           ))}
+        </ul>
+
+        <h2 id="shortcuts" className="title-md mt-16 scroll-mt-24">
+          Shortcuts
+        </h2>
+        <p className="mb-6 mt-1.5 text-[var(--sub-color)]">Press them once with the keys showing, then from memory.</p>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {SHORTCUT_SETS.map((s) => {
+            const stars = starsFor(progress, shortcutKey(s.id));
+            return (
+              <li key={s.id}>
+                <Link href={`/shortcuts/${s.id}`} className="card row-link flex h-full flex-col gap-1 !rounded-3xl px-5 py-4">
+                  <span className="flex min-h-6 items-center justify-between gap-3 font-medium">
+                    {s.title}
+                    {stars > 0 && <Stars count={stars} />}
+                  </span>
+                  <span className="text-[15px] text-[var(--sub-color)]">{s.text}</span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
 
         <h2 className="title-md mb-6 mt-16">Code by language</h2>

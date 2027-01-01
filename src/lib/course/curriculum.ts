@@ -1,4 +1,6 @@
+import { check, code, intro, text, words, type StageDraft } from './drafts.ts';
 import type { Part } from './parts.ts';
+import { TOPICS } from './topics.ts';
 
 export type LessonKind = 'intro' | 'drill' | 'words' | 'text' | 'code' | 'check';
 
@@ -39,58 +41,10 @@ export interface Stage {
   id: string;
   title: string;
   summary: string;
+  /** About one part of the job rather than new keys: open from the start, in any order. */
+  topic: boolean;
   lessons: Lesson[];
 }
-
-interface Draft {
-  title: string;
-  kind: LessonKind;
-  keys?: string;
-  tip: string;
-  goalWpm?: number;
-  text?: string;
-  lang?: string;
-  use?: string;
-}
-
-interface StageDraft {
-  id: string;
-  title: string;
-  summary: string;
-  goalWpm: number;
-  lessons: Draft[];
-}
-
-// ── Draft helpers ──────────────────────────────────────────────
-
-const pair = (keys: string) => keys.split('').join(' and ');
-
-const intro = (keys: string, tip: string, title = pair(keys), use?: string): Draft => ({ title, kind: 'intro', keys, tip, use });
-
-const words = (keys: string, title = `Words with ${pair(keys)}`): Draft => ({
-  title,
-  kind: 'words',
-  keys,
-  tip: 'Return each finger to its home key before the next reach.',
-});
-
-const code = (lang: string, title: string, lines: string[], tip = 'Indentation is added for you after Enter.'): Draft => ({
-  title,
-  kind: 'code',
-  lang,
-  tip,
-  text: lines.join('\n'),
-});
-
-const text = (title: string, tip: string, body: string): Draft => ({ title, kind: 'text', tip, text: body });
-
-const check = (title: string, body?: string, goalWpm?: number): Draft => ({
-  title,
-  kind: 'check',
-  tip: 'A mix of everything so far. Accuracy first, speed second.',
-  text: body,
-  goalWpm,
-});
 
 // ── The course ─────────────────────────────────────────────────
 
@@ -679,10 +633,11 @@ const DRAFTS: StageDraft[] = [
 function buildCourse(): Stage[] {
   let known = '';
   let number = 0;
-  return DRAFTS.map((stage) => ({
+  return [...DRAFTS, ...TOPICS].map((stage) => ({
     id: stage.id,
     title: stage.title,
     summary: stage.summary,
+    topic: !!stage.topic,
     lessons: stage.lessons.map((draft, i) => {
       for (const c of draft.keys ?? '') if (!known.includes(c)) known += c;
       number++;
@@ -707,7 +662,11 @@ function buildCourse(): Stage[] {
 }
 
 export const STAGES: Stage[] = buildCourse();
+/** The course itself, in order, and the topics that follow it. */
+export const COURSE_STAGES: Stage[] = STAGES.filter((s) => !s.topic);
+export const TOPIC_STAGES: Stage[] = STAGES.filter((s) => s.topic);
 export const LESSONS: Lesson[] = STAGES.flatMap((s) => s.lessons);
+export const COURSE: Lesson[] = COURSE_STAGES.flatMap((s) => s.lessons);
 export const ALL_CHARS = LESSONS[LESSONS.length - 1].known;
 
 export const lessonById = (id: string): Lesson | undefined => LESSONS.find((l) => l.id === id);
