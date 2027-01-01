@@ -190,6 +190,14 @@ export interface Press {
   shiftKey: boolean;
 }
 
+/** The keys to light up on a picture of the keyboard. */
+export function codesOf({ mods, key }: KeyStroke): string[] {
+  const held = mods.map((m) => ({ Ctrl: 'ControlLeft', Cmd: 'MetaLeft', Alt: 'AltLeft', Shift: 'ShiftLeft' })[m]);
+  if (key.length > 1) return [...held, NAMED[key] ?? key];
+  const stroke = strokeFor(mods.length ? key.toLowerCase() : key);
+  return [...held, ...(stroke?.shift ? [stroke.shift.code] : []), ...(stroke ? [stroke.key.code] : [])];
+}
+
 export function matches({ mods, key }: KeyStroke, e: Press): boolean {
   const held: Record<Mod, boolean> = { Ctrl: e.ctrlKey, Cmd: e.metaKey, Alt: e.altKey, Shift: e.shiftKey };
   // A plain character already says whether Shift was needed: "G" or "$".

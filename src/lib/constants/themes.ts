@@ -242,5 +242,5 @@ export const getBootScript = (storageKey: string, progressKey: string): string =
     storageKey
   )})||'{}').theme;var t=m[s]||m[matchMedia('${DARK_QUERY}').matches?'gok':'daylight'];for(var k in t)d.style.setProperty(k,t[k]);var c=document.querySelector('meta[name="theme-color"]');if(c)c.content=t['--bg-color'];var p=JSON.parse(localStorage.getItem(${JSON.stringify(
     progressKey
-  )})||'{}');if(p.planStart||Object.keys(p.lessons||{}).length)d.dataset.returning='';}catch(e){}})();`;
+  )})||'{}');if(p.planStart||Object.keys(p.lessons||{}).length||(p.opened||[]).length)d.dataset.returning='';}catch(e){}})();`;
 };

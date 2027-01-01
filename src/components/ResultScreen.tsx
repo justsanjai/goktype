@@ -36,7 +36,7 @@ const Chart: React.FC<{ result: TestResult }> = ({ result }) => {
   const rawRef = useRef<SVGPathElement>(null);
 
   const W = 720;
-  const H = 200;
+  const H = 270;
   const padX = 36;
   const padY = 20;
   const max = Math.max(20, ...timeline.map((t) => Math.max(t.wpm, t.raw)));
@@ -205,7 +205,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ result, onNextTest }
   }, [onNextTest]);
 
   const copy = async () => {
-    const text = `I typed ${result.wpm} words a minute with ${result.accuracy}% accuracy on goktype.\nhttps://typing.gokgok.in`;
+    const text = `I typed ${result.wpm} words a minute with ${result.accuracy}% accuracy on Hexis.\nhttps://typing.gokgok.in`;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -218,44 +218,42 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ result, onNextTest }
   const c = result.characters;
   const wrong = c.incorrect + c.extra + c.missed;
   return (
-    <div className="view-enter w-full max-w-3xl select-none text-center">
-      {result.isPb && (
-        <p className="mb-6 inline-flex items-center gap-2 rounded-full bg-[var(--done)] px-4 py-2 font-medium">
-          <Trophy className="h-[18px] w-[18px]" aria-hidden="true" />
-          New personal best
-        </p>
-      )}
-      <p className="figure text-[clamp(5rem,16vw,8rem)]">{wpm}</p>
-      <p className="lead mt-2">words a minute</p>
-
-      <Figures
-        className="mt-10 justify-center"
-        items={[
-          [`${result.accuracy}%`, 'accuracy'],
-          [String(result.rawWpm), 'with mistakes'],
-          [`${result.consistency}%`, 'steadiness'],
-          [String(wrong), wrong === 1 ? 'wrong key' : 'wrong keys'],
-        ]}
-      />
-
-      {result.timeline.length > 1 && (
-        <div className="card mt-10 p-5 text-left sm:p-7">
-          <Chart result={result} />
+    <div className="view-enter grid w-full select-none gap-4 lg:min-h-[64dvh] lg:grid-cols-[1fr_1.6fr]">
+      <div className="flex flex-col items-center justify-center rounded-[28px] bg-[var(--main-soft)] p-8 text-center sm:p-10">
+        {result.isPb && (
+          <p className="mb-6 inline-flex items-center gap-2 rounded-full bg-[var(--done)] px-4 py-2 font-medium">
+            <Trophy className="h-[18px] w-[18px]" aria-hidden="true" />
+            New personal best
+          </p>
+        )}
+        <p className="figure text-[clamp(5rem,12vw,8rem)]">{wpm}</p>
+        <p className="lead mt-2">words a minute</p>
+        <div className="mt-9 flex flex-wrap justify-center gap-3">
+          <button onClick={onNextTest} className="btn-primary btn-lg">
+            Next test
+          </button>
+          <button onClick={copy} className="btn-quiet btn-lg">
+            {copied ? <Check className="h-5 w-5" aria-hidden="true" /> : <Share className="h-5 w-5" aria-hidden="true" />}
+            {copied ? 'Copied' : 'Copy result'}
+          </button>
         </div>
-      )}
-
-      <div className="mt-9 flex flex-wrap justify-center gap-3">
-        <button onClick={onNextTest} className="btn-primary btn-lg">
-          Next test
-        </button>
-        <button onClick={copy} className="btn-quiet btn-lg">
-          {copied ? <Check className="h-5 w-5" aria-hidden="true" /> : <Share className="h-5 w-5" aria-hidden="true" />}
-          {copied ? 'Copied' : 'Copy result'}
-        </button>
+        <p className="mt-5 text-sm text-[var(--sub-color)]">
+          Or press <span className="kbd">Tab</span>
+        </p>
       </div>
-      <p className="mt-5 text-sm text-[var(--sub-color)]">
-        Or press <span className="kbd">Tab</span>
-      </p>
+
+      <div className="card flex flex-col justify-center gap-9 p-6 sm:p-9">
+        <Figures
+          spread
+          items={[
+            [`${result.accuracy}%`, 'accuracy'],
+            [String(result.rawWpm), 'with mistakes'],
+            [`${result.consistency}%`, 'steadiness'],
+            [String(wrong), wrong === 1 ? 'wrong key' : 'wrong keys'],
+          ]}
+        />
+        {result.timeline.length > 1 && <Chart result={result} />}
+      </div>
     </div>
   );
 };

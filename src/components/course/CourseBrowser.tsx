@@ -81,7 +81,7 @@ export const CourseBrowser: React.FC<{ progress: CourseProgress | null }> = ({ p
   };
 
   return (
-    <section className="wrap pt-16" aria-labelledby="course-title">
+    <section className="wrap pt-12" aria-labelledby="course-title">
       <h2 id="course-title" className="title-lg mb-7">
         The course
       </h2>
@@ -113,7 +113,7 @@ export const CourseBrowser: React.FC<{ progress: CourseProgress | null }> = ({ p
               </div>
             )}
           </div>
-          <ol className="grid gap-x-4 gap-y-1 lg:grid-cols-2">
+          <ol className="grid gap-x-4 gap-y-1 lg:grid-cols-2 2xl:grid-cols-3">
             {stage.lessons.map((l) => (
               <LessonRow key={l.id} lesson={l} progress={progress} current={l.id === next.id} />
             ))}

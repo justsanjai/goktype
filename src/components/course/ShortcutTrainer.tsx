@@ -3,10 +3,11 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import confetti from 'canvas-confetti';
-import { RotateCcw, X } from 'lucide-react';
+import { Check, RotateCcw, X } from 'lucide-react';
 import { progressNow, recordKeys, recordLesson, useProgress } from '@/lib/course/progress';
 import {
   SHORTCUT_SETS,
+  codesOf,
   matches,
   nameOf,
   shortcutKey,
@@ -20,6 +21,7 @@ import {
 import { soundPlayer } from '@/lib/sound/soundPlayer';
 import { useSettings } from '@/lib/storage/useSettings';
 import { IconButton, SettingsButton } from '../Header';
+import { Board } from './Board';
 import { useOnLeave } from './LessonPlayer';
 import { Stars } from './Stars';
 
@@ -169,7 +171,8 @@ const Trainer: React.FC<{ set: ShortcutSet; onRepeat: () => void }> = ({ set, on
       </header>
 
       {question ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-10 px-5 pb-24 text-center">
+        <div className="flex flex-1 flex-col items-center justify-between gap-8 px-3 pb-5 pt-6 text-center sm:px-6">
+          <div className="flex flex-1 flex-col items-center justify-center gap-8">
           <div>
             <p className="text-[var(--sub-color)]">
               {set.title}, {question.recall ? 'from memory' : 'with the keys showing'}
@@ -195,30 +198,19 @@ const Trainer: React.FC<{ set: ShortcutSet; onRepeat: () => void }> = ({ set, on
             )}
           </p>
           <p className="hidden text-[var(--sub-color)] [@media(hover:none)]:block">You need a keyboard connected for this one.</p>
+          </div>
+          <div className="w-full max-w-[min(72rem,138dvh)] rounded-3xl bg-[var(--surface)] p-3 sm:p-5">
+            <Board full mac={mac} lit={new Set(hidden ? [] : codesOf(strokes[Math.min(stroke, strokes.length - 1)]))} />
+          </div>
         </div>
       ) : (
-        <section aria-live="polite" className="view-enter flex flex-1 flex-col items-center justify-center gap-9 px-6 pb-16 text-center">
+        <section aria-live="polite" className="view-enter wrap grid flex-1 content-center items-stretch gap-4 pb-10 pt-4 lg:grid-cols-[1fr_1.35fr] lg:grid-rows-[minmax(auto,68dvh)]">
+          <div className="flex flex-col items-center justify-center gap-8 rounded-[28px] bg-[var(--main-soft)] p-8 text-center sm:p-12">
           <Stars count={starsForRecall(right, total)} size="w-16 h-16" animate />
           <div>
-            <h2 className="title-xl">{right === total ? 'All from memory' : `${right} of ${total} from memory`}</h2>
+            <h2 className="title-lg">{right === total ? 'All from memory' : `${right} of ${total} from memory`}</h2>
             <p className="lead mt-3">{right === total ? 'Now use them for real today.' : 'Run it again tomorrow. Shortcuts stick when you come back to them.'}</p>
           </div>
-          {missed.length > 0 && (
-            <ul className="rows w-full max-w-md text-left">
-              {missed.slice(0, 5).map((at) => (
-                <li key={at} className="flex items-center justify-between gap-4 px-5 py-3">
-                  {set.list[at].does}
-                  <span className="flex shrink-0 gap-1">
-                    {strokesOf(set.list[at], set, mac).map(({ mods, key }, i) => (
-                      <span key={i} className="kbd">
-                        {[...mods, key].map((k) => (mac ? MAC_SYMBOL : SYMBOL)[k] ?? k).join(mac ? '' : ' + ')}
-                      </span>
-                    ))}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
           <div className="flex flex-wrap justify-center gap-3">
             {next && (
               <Link href={`/shortcuts/${next.id}`} className="btn-primary btn-lg">
@@ -228,6 +220,29 @@ const Trainer: React.FC<{ set: ShortcutSet; onRepeat: () => void }> = ({ set, on
             <button onClick={onRepeat} className={`btn-lg ${next ? 'btn-quiet' : 'btn-primary'}`}>
               Again
             </button>
+          </div>
+          </div>
+          <div className="card flex flex-col justify-center p-6 sm:p-9">
+            <h3 className="title-sm mb-3">The whole set</h3>
+            <ul className="grid gap-x-8 sm:grid-cols-2">
+              {set.list.map((item, at) => (
+                <li key={item.does} className="flex min-h-12 items-center justify-between gap-3 border-b border-[var(--line)] py-2">
+                  <span className="flex items-center gap-2.5">
+                    {missed.includes(at) ? (
+                      <RotateCcw className="h-4 w-4 shrink-0 text-[var(--error-color)]" aria-label="Missed" />
+                    ) : (
+                      <Check className="h-4 w-4 shrink-0 text-[var(--main-color)]" strokeWidth={3} aria-label="Known" />
+                    )}
+                    {item.does}
+                  </span>
+                  <span className="kbd shrink-0">
+                    {strokesOf(item, set, mac)
+                      .map(({ mods, key }) => [...mods, key].map((k) => (mac ? MAC_SYMBOL : SYMBOL)[k] ?? k).join(mac ? '' : ' + '))
+                      .join(' ')}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       )}

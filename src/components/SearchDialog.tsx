@@ -23,10 +23,12 @@ const PAGES: Item[] = [
   { title: '7-day plan', href: '/plan', group: 'Page', more: 'week days goal' },
   { title: 'Practice', href: '/practice', group: 'Page', more: 'drills' },
   { title: 'Typing test', href: '/test', group: 'Page', more: 'speed wpm' },
+  { title: 'Find your starting point', href: '/start', group: 'Page', more: 'placement skip level check' },
   { title: 'Progress', href: '/progress', group: 'Page', more: 'statistics history streak' },
 ];
 
 const PRACTICE_ITEMS: Item[] = [
+  { title: 'Word rain', href: '/practice/rain', group: 'Game', more: 'play falling words' },
   ...PRACTICE_IDS.map((id) => ({ title: PRACTICE[id], href: `/practice/${id}`, group: 'Practice' })),
   ...SHORTCUT_SETS.map((s) => ({ title: s.title, href: `/shortcuts/${s.id}`, group: 'Shortcuts', more: 'shortcuts hotkeys keyboard' })),
 ];

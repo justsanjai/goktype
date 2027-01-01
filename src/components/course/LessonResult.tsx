@@ -2,12 +2,16 @@
 
 import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import type { Lesson } from '@/lib/course/curriculum';
+import { Award } from 'lucide-react';
 import { GOOD_ACCURACY, PASS_ACCURACY, type Score } from '@/lib/course/engine';
-import { charName } from '@/lib/course/keyboard';
+import { lessonById, type Lesson } from '@/lib/course/curriculum';
+import { progressNow, secondsToday } from '@/lib/course/progress';
+import { useSettings } from '@/lib/storage/useSettings';
 import { GOAL_WPM } from '@/lib/course/practice';
 import { homeOf, type LessonOutcome } from './LessonPlayer';
+import { Bar } from '../ui/Meter';
 import { Figures } from './Figures';
+import { KeyMap } from './KeyMap';
 import { Stars } from './Stars';
 
 interface LessonResultProps {
@@ -36,9 +40,9 @@ function checkAdvice({ score, before }: LessonOutcome): string {
 }
 
 export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onRepeat }) => {
-  const { score, keys, next } = outcome;
+  const { score, keys, next, verdict, milestones, rest } = outcome;
   const isCheck = !!lesson.seconds;
-  const passed = score.stars > 0 || isCheck;
+  const passed = score.stars > 0 || isCheck || !!verdict;
   // The next plan step can be another round of this same practice, which a link would not restart.
   const again = next.href === `/practice/${lesson.id}`;
   const best = outcome.before.lessons[lesson.id]?.bestWpm ?? 0;
@@ -54,10 +58,7 @@ export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onR
     mainRef.current = el;
   };
 
-  const missed = Object.entries(keys)
-    .filter(([, s]) => s.misses > 0)
-    .sort(([, a], [, b]) => b.misses - a.misses)
-    .slice(0, 6);
+  const missed = Object.values(keys).filter((s) => s.misses > 0);
 
   const forward =
     passed &&
@@ -71,50 +72,77 @@ export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onR
       </Link>
     ));
 
+  const figures: [string, string][] = [
+    [`${score.accuracy}%`, 'accuracy'],
+    [String(score.wpm), 'words a minute'],
+    ...(verdict || (lesson.keepBest && best) ? [] : [[String(lesson.goalWpm), 'speed goal'] as [string, string]]),
+    ...(best ? [[String(best), newBest ? 'best before this' : 'your best'] as [string, string]] : []),
+  ];
+  const upcoming = lessonById(next.href.split('/').at(-1)!);
+  const minutes = Math.floor(secondsToday(progressNow()) / 60);
+  const { dailyMinutes } = useSettings();
+
   return (
-    <section
-      aria-live="polite"
-      className="view-enter flex flex-1 flex-col items-center justify-center gap-9 overflow-y-auto px-6 py-8 text-center"
-    >
-      {!isCheck && <Stars count={score.stars} size="w-16 h-16" animate />}
-      <div>
-        <h2 className="title-xl">{isCheck ? `${score.wpm} words a minute` : newBest && lesson.keepBest ? 'New best' : HEADLINES[score.stars]}</h2>
-        <p className="lead mt-3">{isCheck ? checkAdvice(outcome) : advice(score, lesson.goalWpm)}</p>
-      </div>
-
-      <Figures
-        className="justify-center"
-        items={[
-          [`${score.accuracy}%`, 'accuracy'],
-          [String(score.wpm), 'words a minute'],
-          ...(lesson.keepBest && best ? [] : [[String(lesson.goalWpm), 'speed goal'] as [string, string]]),
-          ...(best ? [[String(best), newBest ? 'best before this' : 'your best'] as [string, string]] : []),
-        ]}
-      />
-
-      {missed.length > 0 && (
-        <p className="flex flex-wrap items-center justify-center gap-2 text-[var(--sub-color)]">
-          Keys to watch
-          {missed.map(([c, s]) => (
-            <span key={c} className="kbd !text-base" title={`Missed ${s.misses} of ${s.hits + s.misses}`}>
-              {charName(c)}
-            </span>
+    <section aria-live="polite" className="view-enter flex-1 overflow-y-auto">
+      <div className="wrap grid min-h-full content-center gap-4 pb-8 pt-2 lg:grid-cols-[1fr_1.35fr] lg:grid-rows-[minmax(auto,52dvh)_auto]">
+        <div className="flex flex-col items-center justify-center gap-7 rounded-[28px] bg-[var(--main-soft)] p-7 text-center sm:p-10 lg:row-span-2">
+          {milestones.map((m) => (
+            <p key={m.id} className="inline-flex items-center gap-2 rounded-full bg-[var(--done)] px-4 py-2 font-medium">
+              <Award className="h-[18px] w-[18px]" aria-hidden="true" />
+              Milestone: {m.title}
+            </p>
           ))}
-        </p>
-      )}
+          {!isCheck && !verdict && <Stars count={score.stars} size="w-16 h-16" animate />}
+          <div>
+            <h2 className="title-lg">{verdict ? verdict.headline : isCheck ? `${score.wpm} words a minute` : newBest && lesson.keepBest ? 'New best' : HEADLINES[score.stars]}</h2>
+            <p className="lead mx-auto mt-3 max-w-xl">{verdict ? verdict.message : isCheck ? checkAdvice(outcome) : advice(score, lesson.goalWpm)}</p>
+          </div>
+          <Figures className="justify-center" items={figures} />
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {forward}
+            {!(passed && again) && (
+              <button ref={passed ? undefined : setMain} onClick={onRepeat} className={`btn-lg ${passed ? 'btn-quiet' : 'btn-primary'}`}>
+                Try again
+              </button>
+            )}
+            {!passed && (
+              <Link href={homeOf(lesson)} className="btn-quiet btn-lg">
+                {lesson.number ? 'All lessons' : 'Back'}
+              </Link>
+            )}
+          </div>
+        </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        {forward}
-        {!(passed && again) && (
-          <button ref={passed ? undefined : setMain} onClick={onRepeat} className={`btn-lg ${passed ? 'btn-quiet' : 'btn-primary'}`}>
-            Try again
-          </button>
-        )}
-        {!passed && (
-          <Link href={homeOf(lesson)} className="btn-quiet btn-lg">
-            {lesson.number ? 'All lessons' : 'Back'}
-          </Link>
-        )}
+        <div className="card flex flex-col justify-center p-6 sm:p-8 lg:col-start-2">
+          <h3 className="title-sm mb-4">{missed.length ? 'Keys to watch' : 'No key missed'}</h3>
+          <KeyMap keys={keys} />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:col-start-2">
+          <div className="card flex flex-col justify-center gap-3 p-6">
+            <p className="flex items-baseline justify-between gap-3">
+              <span className="title-sm">Today</span>
+              <span className="text-[var(--sub-color)]">
+                {minutes} of {dailyMinutes} minutes
+              </span>
+            </p>
+            <Bar value={Math.min(1, minutes / dailyMinutes)} label="Practice today" />
+            <p className="text-sm text-[var(--sub-color)]">
+              {rest
+                ? 'That was 25 minutes without a break. Look away from the screen and shake out your hands for a minute.'
+                : minutes >= dailyMinutes
+                  ? 'Goal reached for today.'
+                  : 'Short sessions every day work better than one long one.'}
+            </p>
+          </div>
+          <div className="card flex flex-col justify-center gap-1 p-6">
+            <p className="text-sm text-[var(--sub-color)]">{passed ? 'Up next' : 'For the next try'}</p>
+            <p className="title-sm">{passed ? (upcoming?.title ?? next.label.replace(/^(Next|Start): /, '')) : 'Accuracy before speed'}</p>
+            <p className="text-sm text-[var(--sub-color)]">
+              {passed ? (upcoming?.tip ?? 'A new round each time.') : 'Press each key only when you are sure of it. Speed follows by itself.'}
+            </p>
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -37,7 +37,7 @@
 }
 
 .wrap {
-  width: min(100% - 2.5rem, 70rem);
+  width: min(100% - clamp(2.5rem, 7vw, 8rem), 94rem);
   margin-inline: auto;
 }
 
@@ -389,12 +389,12 @@ input[type='range']::-moz-range-thumb {
 .tile {
   display: grid;
   place-items: center;
-  width: min(10.2vw, calc(4.4rem * var(--scale, 1)));
-  height: min(12vw, calc(4.4rem * var(--scale, 1)));
+  width: min(10.2vw, 9.5dvh, calc(5.4rem * var(--scale, 1)));
+  height: min(12vw, 9.5dvh, calc(5.4rem * var(--scale, 1)));
   border-radius: 16px;
   background: var(--surface);
   font-family: var(--font-mono-face), ui-monospace, monospace;
-  font-size: min(5.4vw, calc(2.1rem * var(--scale, 1)));
+  font-size: min(5.4vw, 4.6dvh, calc(2.6rem * var(--scale, 1)));
 }
 
 .tile[data-space] { color: color-mix(in oklab, var(--sub-color) 60%, transparent); }
@@ -421,7 +421,7 @@ input[type='range']::-moz-range-thumb {
 .glyph[data-pace] { box-shadow: inset 0 -0.18em 0 #f5a300; }
 
 /* ── Type ── */
-.title-xl { font-size: clamp(2.5rem, 6.4vw, 4.75rem); font-weight: 650; line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; }
+.title-xl { font-size: clamp(2.5rem, 5.2vw, 4.75rem); font-weight: 650; line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; }
 .title-lg { font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 650; line-height: 1.1; letter-spacing: -0.025em; text-wrap: balance; }
 .title-md { font-size: clamp(1.4rem, 2.4vw, 1.75rem); font-weight: 650; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
 .title-sm { font-size: 1.125rem; font-weight: 600; line-height: 1.35; letter-spacing: -0.005em; }
@@ -432,6 +432,25 @@ input[type='range']::-moz-range-thumb {
 .card { border-radius: 28px; background: var(--surface); }
 
 /* A list of options or lessons: one surface, rows split by hairlines. */
+.board-key { fill: var(--bg-color); stroke: var(--line); }
+.board-key[data-lit] { fill: var(--main-color); stroke: var(--main-color); }
+.board-label {
+  font-family: var(--font-mono-face), ui-monospace, monospace; font-size: 21px; fill: var(--sub-color);
+  text-anchor: middle; dominant-baseline: central;
+}
+.board-label-small { font-size: 14px; }
+.board-label[data-lit] { fill: var(--on-main); font-weight: 600; }
+
+.rain { container-type: size; }
+.rain-drop {
+  position: absolute; top: 0; padding: 0.45rem 1rem; border-radius: 999px; white-space: pre; font-size: 1.25rem; line-height: 1.4;
+  background: var(--bg-color); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+  animation: rain var(--fall) linear both;
+}
+.rain-drop[data-target] { background: var(--main-color); color: var(--on-main); z-index: 1; }
+.rain[data-paused] .rain-drop { animation-play-state: paused; }
+@keyframes rain { from { transform: translateY(-3.5rem); } to { transform: translateY(100cqh); } }
+
 .chip {
   display: inline-flex; align-items: center; height: 2.5rem; padding: 0 1rem; border-radius: 999px;
   background: var(--surface); font-size: 15px; font-weight: 500; transition: background-color 0.15s;
@@ -611,6 +630,9 @@ html:not([data-returning]) .returning { display: none; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+
+  /* The fall is the game itself, so it keeps its speed. */
+  .rain-drop { animation-duration: var(--fall) !important; }
 
   .draw-path {
     stroke-dashoffset: 0;

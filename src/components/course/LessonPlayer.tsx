@@ -3,13 +3,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import confetti from 'canvas-confetti';
-import { RotateCcw, X } from 'lucide-react';
+import { Check, RotateCcw, X } from 'lucide-react';
 import type { Lesson } from '@/lib/course/curriculum';
 import { isDone, keyStats, press, scoreRuns, startRun, type KeyStat, type Run, type Score } from '@/lib/course/engine';
 import { charName, fingerLabel, strokeFor } from '@/lib/course/keyboard';
 import { fixPart, lessonParts, type Part } from '@/lib/course/parts';
 import { actionAfter, planStepFor, type Action } from '@/lib/course/plan';
-import { progressNow, recordKeys, recordLesson, recordPractice, type CourseProgress } from '@/lib/course/progress';
+import { newlyReached, type Milestone } from '@/lib/course/milestones';
+import { breakDue, progressNow, recordKeys, recordLesson, recordPractice, type CourseProgress } from '@/lib/course/progress';
 import { soundPlayer } from '@/lib/sound/soundPlayer';
 import { useSettings } from '@/lib/storage/useSettings';
 import { IconButton, SettingsButton } from '../Header';
@@ -56,14 +57,56 @@ const StepBar: React.FC<{ parts: Part[]; index: number; done: number }> = ({ par
   </div>
 );
 
+/** Left of the keyboard on wide screens: the steps, or the goal when there is one step. */
+const StepList: React.FC<{ parts: Part[]; index: number; goalWpm: number }> = ({ parts, index, goalWpm }) => (
+  <div className="hidden self-center xl:block">
+    {parts.length > 1 ? (
+      <ol className="grid gap-1" aria-label="Steps">
+        {parts.map((p, i) => (
+          <li
+            key={i}
+            aria-current={i === index ? 'step' : undefined}
+            className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-[var(--sub-color)] aria-[current]:bg-[var(--main-soft)] aria-[current]:font-medium aria-[current]:text-[var(--text-color)]"
+          >
+            <span className="grid w-5 shrink-0 place-items-center tabular-nums">
+              {i < index ? <Check className="h-4 w-4 text-[var(--main-color)]" strokeWidth={3} aria-label="Done" /> : i + 1}
+            </span>
+            {p.title}
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <LiveFigure value={String(goalWpm)} label="words a minute is the goal" />
+    )}
+  </div>
+);
+
+const LiveFigure: React.FC<{ value: string; label: string }> = ({ value, label }) => (
+  <p className="px-3">
+    <span className="figure block text-4xl tabular-nums">{value}</span>
+    <span className="mt-1 block text-[var(--sub-color)]">{label}</span>
+  </p>
+);
+
 /** The page a lesson was opened from. */
 export const homeOf = (lesson: Lesson): string => lesson.home ?? (lesson.number ? '/' : '/practice');
+
+export interface Verdict {
+  headline: string;
+  message: string;
+  next: Action;
+}
 
 export interface LessonOutcome {
   score: Score;
   keys: Record<string, KeyStat>;
   next: Action;
   before: CourseProgress;
+  /** Set by a check that has its own way of reading the result. */
+  verdict: Verdict | null;
+  milestones: Milestone[];
+  /** Practised for a long time without a break. */
+  rest: boolean;
 }
 
 /**
@@ -82,9 +125,11 @@ interface LessonPlayerProps {
   lesson: Lesson;
   /** Overrides "Try again", for lessons built outside the course. */
   onRepeat?: () => void;
+  /** Reads the result itself. Nothing is saved as a lesson or a practice round. */
+  judge?: (runs: Run[]) => Verdict;
 }
 
-export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) => {
+export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat, judge }) => {
   const settings = useSettings();
   const [attempt, setAttempt] = useState(0);
   const parts = useMemo(() => lessonParts(lesson, attempt), [lesson, attempt]);
@@ -97,6 +142,8 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
   const [capsLock, setCapsLock] = useState(false);
   /** Milliseconds since the first key of this part. Only kept up to date when something on screen needs it. */
   const [elapsed, setElapsed] = useState(0);
+  /** Speed and accuracy so far. Changes once a second, so it stays calm at the edge of the eye. */
+  const [live, setLive] = useState<Score | null>(null);
   const [outcome, setOutcome] = useState<LessonOutcome | null>(null);
   const [finished, setFinished] = useState(false);
 
@@ -124,6 +171,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
     setOutcome(null);
     setFinished(false);
     setLastPress(null);
+    setLive(null);
     begin(lessonParts(lesson, next)[0].text);
     inputRef.current?.focus();
   }, [attempt, begin, finished, lesson, onRepeat]);
@@ -143,12 +191,22 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
 
     const score = scoreRuns(runs, lesson.goalWpm, lesson.seconds);
     const before = progressNow();
-    if (lesson.number || lesson.keepBest) recordLesson(lesson, score);
+    const verdict = judge?.(runs) ?? null;
+    if (!verdict && (lesson.number || lesson.keepBest)) recordLesson(lesson, score);
     // A check always counts. Other practice has to be accurate enough to be worth anything.
-    else recordPractice(lesson, score, score.stars || lesson.seconds ? planStepFor(before, lesson.id) : null);
-    setOutcome({ score, keys: keyStats(...runs), next: lesson.then ?? actionAfter(before, progressNow(), lesson), before });
+    else if (!verdict) recordPractice(lesson, score, score.stars || lesson.seconds ? planStepFor(before, lesson.id) : null);
+    const after = progressNow();
+    setOutcome({
+      score,
+      keys: keyStats(...runs),
+      next: verdict?.next ?? lesson.then ?? actionAfter(before, after, lesson),
+      before,
+      verdict,
+      milestones: newlyReached(before, after),
+      rest: breakDue(),
+    });
 
-    const repair = lesson.seconds || !lesson.known.includes(' ') ? null : fixPart(parts, runs);
+    const repair = verdict || lesson.seconds || !lesson.known.includes(' ') ? null : fixPart(parts, runs);
     if (repair) {
       setFix(repair);
       begin(repair.text);
@@ -204,6 +262,12 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
     }, 100);
     return () => clearInterval(id);
   }, [started, finished, paced, lesson.seconds, part]);
+
+  useEffect(() => {
+    if (!started || finished) return;
+    const id = setInterval(() => setLive(scoreRuns([...doneRuns.current, runRef.current], lesson.goalWpm)), 1000);
+    return () => clearInterval(id);
+  }, [started, finished, lesson.goalWpm]);
 
   const typeRef = useRef(type);
   useEffect(() => {
@@ -282,7 +346,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
             <div className="flex min-h-[5.5rem] flex-col items-center gap-1 text-center">
               <h1 className="text-[var(--sub-color)]">
                 {lesson.title}
-                {lesson.lang && lesson.lang !== lesson.title && `, ${lesson.lang}`}
+                {lesson.lang && !lesson.title.includes(lesson.lang) && `, ${lesson.lang}`}
               </h1>
               {lesson.seconds ? (
                 <p className="figure text-3xl tabular-nums" role="timer">
@@ -314,16 +378,23 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
             <div className="flex h-8 w-full shrink-0 items-center justify-center">{target && <HowTo char={target} />}</div>
           </div>
           {(showKeyboard || showHands) && (
-            <KeyboardHands
-              target={target}
-              known={lesson.known}
-              lastPress={lastPress}
-              showKeyboard={showKeyboard}
-              showHands={showHands}
-              demo={lesson.kind === 'intro' && step === 0 && !started}
-              maxHeight={`min(48dvh, 30.5rem)`}
-              className="w-full shrink-0"
-            />
+            <div className="grid w-full max-w-[100rem] shrink-0 items-center gap-6 xl:grid-cols-[13rem_minmax(0,1fr)_13rem]">
+              <StepList parts={steps} index={step} goalWpm={lesson.goalWpm} />
+              <KeyboardHands
+                target={target}
+                known={lesson.known}
+                lastPress={lastPress}
+                showKeyboard={showKeyboard}
+                showHands={showHands}
+                demo={lesson.kind === 'intro' && step === 0 && !started}
+                maxHeight="min(52dvh, 38rem)"
+                className="w-full"
+              />
+              <div className="hidden gap-8 self-center justify-self-end xl:grid xl:w-44">
+                <LiveFigure value={live ? String(live.wpm) : '–'} label="words a minute" />
+                <LiveFigure value={live ? `${live.accuracy}%` : '–'} label="accuracy" />
+              </div>
+            </div>
           )}
         </div>
       )}

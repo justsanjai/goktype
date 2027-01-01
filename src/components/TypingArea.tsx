@@ -14,6 +14,7 @@ import {
 } from '@/types';
 import { getRandomQuote, getRandomWords } from '@/lib/constants/words';
 import { ALL_CHARS } from '@/lib/course/curriculum';
+import { codeTokens } from '@/lib/course/snippets';
 import { KeyboardHands } from './course/KeyboardHands';
 import { soundPlayer } from '@/lib/sound/soundPlayer';
 
@@ -32,6 +33,9 @@ interface TypingAreaProps {
   onFinishTest: (result: TestResult) => void;
   onTypingStateChange?: (isTyping: boolean) => void;
 }
+
+/** Code runs against the clock too. */
+const isTimed = (mode: TestMode) => mode === 'time' || mode === 'code';
 
 type LetterStatus = 'pending' | 'correct' | 'incorrect' | 'extra' | 'missed';
 
@@ -155,7 +159,8 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
       const q = getRandomQuote(quoteLength);
       list = q.text.split(' ');
       source = q.source;
-    } else list = getRandomWords(200, punctuation, numbers);
+    } else if (mode === 'code') list = codeTokens(200);
+    else list = getRandomWords(200, punctuation, numbers);
 
     setWords(list.map(toWord));
     setQuoteSource(source);
@@ -193,7 +198,7 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
 
     const elapsedMs = startTimeRef.current ? performance.now() - startTimeRef.current : 0;
     const duration =
-      mode === 'time' ? timeOption : Math.max(1, Math.round((elapsedMs / 1000) * 10) / 10);
+      isTimed(mode) ? timeOption : Math.max(1, Math.round((elapsedMs / 1000) * 10) / 10);
     const s = stats.current;
     const totalChars = s.correct + s.incorrect + s.extra;
     const minutes = Math.max(1 / 60, duration / 60);
@@ -211,7 +216,7 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
     }
 
     const modeConfig =
-      mode === 'time' ? `${timeOption}s` : mode === 'words' ? `${wordOption}w` : mode === 'quote' ? quoteLength : 'zen';
+      isTimed(mode) ? `${timeOption}s` : mode === 'words' ? `${wordOption}w` : mode === 'quote' ? quoteLength : 'zen';
 
     onFinishTest({
       id: `test_${Date.now()}`,
@@ -243,7 +248,7 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
       const ms = performance.now() - startTimeRef.current;
       const sec = Math.floor(ms / 1000);
 
-      if (progressRef.current && mode === 'time') {
+      if (progressRef.current && isTimed(mode)) {
         progressRef.current.style.transform = `scaleX(${Math.min(1, ms / (timeOption * 1000))})`;
       }
 
@@ -265,7 +270,7 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
         setLiveWpm(Math.round(st.correct / 5 / (ms / 60000)));
       }
 
-      if (mode === 'time' && ms >= timeOption * 1000) {
+      if (isTimed(mode) && ms >= timeOption * 1000) {
         finishRef.current();
         return;
       }
@@ -394,11 +399,11 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
       updateAcc();
 
       const isLast = wordIdx >= words.length - 1;
-      const needsMore = (mode === 'time' || mode === 'zen') && wordIdx > words.length - 40;
+      const needsMore = (isTimed(mode) || mode === 'zen') && wordIdx > words.length - 40;
       replaceWord(
         wordIdx,
         { ...cur, letters },
-        needsMore ? getRandomWords(80, punctuation, numbers).map(toWord) : undefined
+        needsMore ? (mode === 'code' ? codeTokens(80) : getRandomWords(80, punctuation, numbers)).map(toWord) : undefined
       );
       if (isLast) {
         finishTest();
@@ -523,7 +528,7 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
   // ── Derived display ──
   const timeLeft = Math.max(0, timeOption - elapsedSec);
   const counter =
-    mode === 'time'
+    isTimed(mode)
       ? String(timeLeft)
       : mode === 'words' || mode === 'quote'
       ? `${Math.min(wordIdx, words.length)}/${words.length}`
@@ -542,13 +547,13 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
   const caretX = caretStyle === 'line' ? caret.x - 1.5 : caret.x;
 
   return (
-    <div className="relative w-full max-w-5xl flex flex-col items-center select-none">
+    <div className="card relative flex w-full select-none flex-col items-center px-6 py-7 sm:px-10 sm:py-9">
       {/* Test progress (time mode) */}
       <div className="progress-track" aria-hidden="true">
         <div
           ref={progressRef}
           className="progress-fill"
-          style={{ transform: 'scaleX(0)', opacity: hasStarted && mode === 'time' ? 1 : 0, transition: 'opacity .4s ease' }}
+          style={{ transform: 'scaleX(0)', opacity: hasStarted && isTimed(mode) ? 1 : 0, transition: 'opacity .4s ease' }}
         />
       </div>
 
@@ -624,7 +629,7 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
               isFocused ? '' : 'words-blur'
             }`}
             style={{
-              fontSize: 'clamp(1.25rem, 2.3vw, 1.85rem)',
+              fontSize: 'clamp(1.3rem, 2.35vw, 2.35rem)',
               transform: `translate3d(0, ${-scrollY}px, 0)`,
             }}
           >

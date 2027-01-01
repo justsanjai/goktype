@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { LESSONS } from '@/lib/course/curriculum';
 import { GOAL_WPM } from '@/lib/course/practice';
-import { currentLesson, resetProgress, slowness, starsFor, streak, useProgress, weakKeys, type CourseProgress } from '@/lib/course/progress';
+import { currentLesson, dayLabel, resetProgress, slowness, starsFor, streak, useProgress, weakKeys, type CourseProgress } from '@/lib/course/progress';
 import { useSettings } from '@/lib/storage/useSettings';
 import { PageTitle, Shell } from '../Shell';
 import { Segmented } from '../ui/Segmented';
@@ -12,6 +12,7 @@ import { SpeedChart } from '../ui/SpeedChart';
 import { Calendar } from './Calendar';
 import { Figures } from './Figures';
 import { KeyMap } from './KeyMap';
+import { Milestones } from './Milestones';
 import { TestHistory } from './TestHistory';
 
 const Card: React.FC<{ title: string; className?: string; children: React.ReactNode }> = ({ title, className = '', children }) => (
@@ -62,11 +63,11 @@ const Course: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
   const [confirming, setConfirming] = useState(false);
   const passed = LESSONS.filter((l) => starsFor(progress, l.id) > 0).length;
   const days = streak(progress);
-  const day = (key: string) => new Date(`${key}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <section aria-label="Totals" className="card p-6 sm:p-8 lg:col-span-3">
         <Figures
+          spread
           items={[
             [`${passed}/${LESSONS.length}`, 'lessons passed'],
             [String(LESSONS.reduce((n, l) => n + starsFor(progress, l.id), 0)), 'stars'],
@@ -79,7 +80,7 @@ const Course: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
 
       <Card title="One-minute checks" className="lg:col-span-2">
         {progress.checks.length > 1 ? (
-          <SpeedChart label="Words a minute in each one-minute check" goal={GOAL_WPM} points={progress.checks.slice(-40).map((c) => ({ when: day(c.day), wpm: c.wpm, accuracy: c.accuracy }))} />
+          <SpeedChart label="Words a minute in each one-minute check" goal={GOAL_WPM} points={progress.checks.slice(-40).map((c) => ({ when: dayLabel(c.day), wpm: c.wpm, accuracy: c.accuracy }))} />
         ) : (
           <>
             <p className="mb-6 max-w-md text-[var(--sub-color)]">
@@ -98,10 +99,14 @@ const Course: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
       </Card>
 
       <Card title="Your keys" className="lg:col-span-2">
-        <KeyMap progress={progress} />
+        <KeyMap keys={progress.keys} />
       </Card>
       <Card title="Slow and missed">
         <WeakKeys progress={progress} />
+      </Card>
+
+      <Card title="Milestones" className="lg:col-span-3">
+        <Milestones progress={progress} />
       </Card>
 
       <div className="flex min-h-11 flex-wrap items-center gap-3 px-1 text-[15px] lg:col-span-3">

@@ -1,4 +1,4 @@
-export type TestMode = 'time' | 'words' | 'quote' | 'zen';
+export type TestMode = 'time' | 'words' | 'quote' | 'code' | 'zen';
 
 export type TimeOption = 15 | 30 | 60 | 120;
 export type WordOption = 10 | 25 | 50 | 100;

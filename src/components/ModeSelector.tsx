@@ -23,6 +23,7 @@ const MODES: { value: TestMode; label: string }[] = [
   { value: 'time', label: 'Time' },
   { value: 'words', label: 'Words' },
   { value: 'quote', label: 'Quote' },
+  { value: 'code', label: 'Code' },
   { value: 'zen', label: 'Free' },
 ];
 const numbers = <T extends number>(list: T[], unit = '') => list.map((value) => ({ value, label: `${value}${unit}` }));
@@ -47,10 +48,10 @@ const Chip: React.FC<{ on: boolean; onClick: () => void; children: string }> = (
 export const ModeSelector: React.FC<ModeSelectorProps> = (p) => (
   <div className="chrome flex select-none flex-wrap items-center justify-center gap-x-3 gap-y-2">
     <Segmented label="Test" options={MODES} value={p.mode} onChange={p.onSelectMode} />
-    {p.mode === 'time' && <Segmented label="Length" options={TIMES} value={p.timeOption} onChange={p.onSelectTime} />}
+    {(p.mode === 'time' || p.mode === 'code') && <Segmented label="Length" options={TIMES} value={p.timeOption} onChange={p.onSelectTime} />}
     {p.mode === 'words' && <Segmented label="Number of words" options={WORDS} value={p.wordOption} onChange={p.onSelectWord} />}
     {p.mode === 'quote' && <Segmented label="Quote length" options={QUOTES} value={p.quoteLength} onChange={p.onSelectQuoteLength} />}
-    {p.mode !== 'quote' && (
+    {p.mode !== 'quote' && p.mode !== 'code' && (
       <div className="flex">
         <Chip on={p.punctuation} onClick={p.onTogglePunctuation}>
           Punctuation
