@@ -24,6 +24,7 @@ const PAGES: Item[] = [
   { title: 'Practice', href: '/practice', group: 'Page', more: 'drills' },
   { title: 'Typing test', href: '/test', group: 'Page', more: 'speed wpm' },
   { title: 'Find your starting point', href: '/start', group: 'Page', more: 'placement skip level check' },
+  { title: 'Which finger?', href: '/fingers', group: 'Page', more: 'hands posture position keyboard guide' },
   { title: 'Progress', href: '/progress', group: 'Page', more: 'statistics history streak' },
 ];
 

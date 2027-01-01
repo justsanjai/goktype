@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   caretStyle: 'line',
   lessonHands: true,
   lessonKeyboard: true,
+  hideKnown: false,
   skinTone: 'medium',
   textSize: 'medium',
   dailyMinutes: 15,

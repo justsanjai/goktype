@@ -4,7 +4,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ModeSelector } from '@/components/ModeSelector';
 import { ResultScreen } from '@/components/ResultScreen';
 import { Shell } from '@/components/Shell';
+import { TestStats } from '@/components/TestStats';
 import { TypingArea } from '@/components/TypingArea';
+import { useProgress } from '@/lib/course/progress';
 import { saveTestResult } from '@/lib/storage/localStorage';
 import { useSettings } from '@/lib/storage/useSettings';
 import type { QuoteLength, TestMode, TestResult, TimeOption, WordOption } from '@/types';
@@ -28,6 +30,7 @@ const ABOUT: [title: string, text: React.ReactNode][] = [
 
 export function TestView() {
   const settings = useSettings();
+  const progress = useProgress();
   const [mode, setMode] = useState<TestMode>('time');
   const [timeOption, setTimeOption] = useState<TimeOption>(30);
   const [wordOption, setWordOption] = useState<WordOption>(25);
@@ -135,6 +138,7 @@ export function TestView() {
         )}
       </div>
 
+      {!activeResult && progress && <TestStats key={testKey} />}
       {!activeResult && (
         <section aria-label="About the test" className="chrome wrap grid gap-4 md:grid-cols-3">
           {ABOUT.map(([title, text]) => (

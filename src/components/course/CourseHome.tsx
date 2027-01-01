@@ -14,6 +14,7 @@ import { Shell } from '../Shell';
 import { Ring } from '../ui/Meter';
 import { Board } from './Board';
 import { CourseBrowser } from './CourseBrowser';
+import { Features } from './Features';
 import { HeroDemo } from './HeroDemo';
 
 /** What a first visit sees. */
@@ -165,6 +166,11 @@ export const CourseHome: React.FC = () => {
         <div className="returning wrap min-h-[32rem] pt-6 sm:pt-8">{progress && <Today progress={progress} />}</div>
       )}
       <CourseBrowser progress={progress} />
+      {(!progress || !returning) && (
+        <div className="first-visit">
+          <Features />
+        </div>
+      )}
     </Shell>
   );
 };

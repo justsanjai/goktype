@@ -243,6 +243,10 @@ export function slowness(p: CourseProgress, char: string): number {
   return average && (s?.timed ?? 0) >= 6 ? meanMs([s]) / average : 1;
 }
 
+/** Characters typed right almost every time, over enough presses to be sure. */
+export const mastered = (p: CourseProgress): Set<string> =>
+  new Set(Object.entries(p.keys).filter(([, s]) => s.hits >= 40 && s.hits / (s.hits + s.misses) >= 0.95).map(([c]) => c));
+
 /** Keys that cost the most time, worst first: often missed, or slow letters. Needs a few presses to count. */
 export function weakKeys(p: CourseProgress, limit = 5): string[] {
   const cost = ([c, s]: [string, KeyStat]) => {

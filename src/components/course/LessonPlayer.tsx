@@ -10,7 +10,7 @@ import { charName, fingerLabel, strokeFor } from '@/lib/course/keyboard';
 import { fixPart, lessonParts, type Part } from '@/lib/course/parts';
 import { actionAfter, planStepFor, type Action } from '@/lib/course/plan';
 import { newlyReached, type Milestone } from '@/lib/course/milestones';
-import { breakDue, progressNow, recordKeys, recordLesson, recordPractice, type CourseProgress } from '@/lib/course/progress';
+import { breakDue, mastered, progressNow, recordKeys, recordLesson, recordPractice, type CourseProgress } from '@/lib/course/progress';
 import { soundPlayer } from '@/lib/sound/soundPlayer';
 import { useSettings } from '@/lib/storage/useSettings';
 import { IconButton, SettingsButton } from '../Header';
@@ -146,6 +146,10 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat, ju
   const [live, setLive] = useState<Score | null>(null);
   const [outcome, setOutcome] = useState<LessonOutcome | null>(null);
   const [finished, setFinished] = useState(false);
+
+  // Fixed while the lesson runs, so that no letter disappears under your eyes.
+  const [sure] = useState(() => mastered(progressNow()));
+  const labels = settings.hideKnown ? [...lesson.known].filter((c) => !sure.has(c)).join('') : lesson.known;
 
   const inputRef = useRef<HTMLInputElement>(null);
   // Two keys can arrive before React renders, so the live run is kept in a ref as well.
@@ -382,7 +386,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat, ju
               <StepList parts={steps} index={step} goalWpm={lesson.goalWpm} />
               <KeyboardHands
                 target={target}
-                known={lesson.known}
+                known={labels}
                 lastPress={lastPress}
                 showKeyboard={showKeyboard}
                 showHands={showHands}

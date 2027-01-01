@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ChevronRight, CloudRain, Combine, Gauge, ClipboardPaste, MessageSquareText, Target, Type, Code2, Braces, type LucideIcon } from 'lucide-react';
+import { ChevronRight, CloudRain, Combine, Gauge, Hand, ClipboardPaste, MessageSquareText, Target, Type, Code2, Braces, type LucideIcon } from 'lucide-react';
 import { PRACTICE, type PracticeId } from '@/lib/course/practice';
 import { bestFor, practicePace, starsFor, useProgress, type CourseProgress } from '@/lib/course/progress';
 import { SHORTCUT_SETS, shortcutKey } from '@/lib/course/shortcuts';
@@ -50,7 +50,12 @@ export const PracticeHub: React.FC = () => {
         <PageTitle
           title="Practice"
           lead={`The text is new every round${progress?.checks.length ? `, and paced at ${practicePace(progress)} words a minute from your last check` : ''}.`}
-        />
+        >
+          <Link href="/fingers" className="btn-quiet btn-lg">
+            <Hand className="h-5 w-5" aria-hidden="true" />
+            Which finger?
+          </Link>
+        </PageTitle>
         {progress ? <Today progress={progress} /> : <div className="mb-4 min-h-64" />}
         <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {DRILLS.map(({ id, text, icon: Icon }) => (
