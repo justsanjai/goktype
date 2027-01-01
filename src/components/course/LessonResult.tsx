@@ -7,7 +7,6 @@ import { GOOD_ACCURACY, PASS_ACCURACY, type Score } from '@/lib/course/engine';
 import { lessonById, type Lesson } from '@/lib/course/curriculum';
 import { progressNow, secondsToday } from '@/lib/course/progress';
 import { useSettings } from '@/lib/storage/useSettings';
-import { GOAL_WPM } from '@/lib/course/practice';
 import { homeOf, type LessonOutcome } from './LessonPlayer';
 import { Bar } from '../ui/Meter';
 import { Figures } from './Figures';
@@ -31,11 +30,12 @@ function advice(score: Score, goal: number): string {
 
 function checkAdvice({ score, before }: LessonOutcome): string {
   if (score.accuracy < PASS_ACCURACY) return `Only ${score.accuracy}% of keys were right first time. Slow down: mistakes cost more time than careful typing.`;
-  if (score.wpm >= GOAL_WPM) return `You reached ${GOAL_WPM}. Keep it there with a check every few days.`;
+  const { goal } = before;
+  if (score.wpm >= goal) return `You reached ${goal}. Keep it there with a check every few days, or raise your goal in the plan.`;
   const first = before.checks[0];
   if (!first) return 'This is your starting point. Every later check is measured against it.';
   const gain = score.wpm - first.wpm;
-  if (gain > 0) return `${gain} more than your first check. ${GOAL_WPM - score.wpm} to go.`;
+  if (gain > 0) return `${gain} more than your first check. ${goal - score.wpm} to go.`;
   return 'Speed often dips while new finger habits form. Accuracy first, and it comes back higher.';
 }
 

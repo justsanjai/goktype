@@ -2,9 +2,6 @@ import { ALL_CHARS, LESSONS, type Lesson } from './curriculum.ts';
 import { evenly, pick, repeat, sample, seeded, typeable, wordsFor, type Part, type Random } from './parts.ts';
 import { CODE_WORDS, COMMON_WORDS, SENTENCES, WORD_POOL } from './words.ts';
 
-/** Words a minute the week plan works towards. */
-export const GOAL_WPM = 60;
-
 export const PRACTICE = {
   check: 'One-minute check',
   keys: 'Your slow and missed keys',
@@ -24,8 +21,12 @@ export interface PracticeInput {
   round: number;
   /** Speed to practise at, in words a minute. */
   pace: number;
+  /** Speed the one-minute check is measured against. */
+  goal: number;
   /** Keys to work on, worst first. */
   weak: string[];
+  /** Letter pairs to work on, worst first. */
+  pairs: string[];
   /** Characters practice may use. */
   known: string;
 }
@@ -43,11 +44,12 @@ const CODE_LINES = [
   ),
 ];
 
-function pairParts(known: string, rnd: Random): Part[] {
+function pairParts(slow: string[], known: string, rnd: Random): Part[] {
   const words = typeable([...new Set([...CODE_WORDS, ...WORD_POOL])], known);
-  const usable = PAIRS.filter((p) => words.filter((w) => w.includes(p)).length >= 7);
-  return sample(usable, 4, rnd).map((p) => ({
-    title: `The pair "${p}"`,
+  const usable = (list: string[]) => list.filter((p) => words.filter((w) => w.includes(p)).length >= 7);
+  const own = usable(slow).slice(0, 3);
+  return [...own, ...sample(usable(PAIRS).filter((p) => !own.includes(p)), 4 - own.length, rnd)].map((p) => ({
+    title: own.includes(p) ? `A slow one: "${p}"` : `The pair "${p}"`,
     tip: 'Play the two letters as one quick roll, then keep that roll inside the words.',
     text: [p, p, p, ...sample(words.filter((w) => w.includes(p)), 7, rnd)].join(' '),
   }));
@@ -128,7 +130,7 @@ const sprintParts = (lines: string[], join: string): Part[] =>
   ]);
 
 /** Practice made for one person: their pace, their weak keys and the keys they have learned. */
-export function practiceLesson(id: PracticeId, { round, pace, weak, known }: PracticeInput): Lesson {
+export function practiceLesson(id: PracticeId, { round, pace, goal, weak, pairs, known }: PracticeInput): Lesson {
   const rnd = seeded(`${id}:${round}:${weak.join('')}`);
   const typeableCode = typeable(CODE_LINES, known);
   const focus = weak.length ? weak : typeable(['e', 'a', 't', 'i', 'r', 's'], known);
@@ -139,7 +141,7 @@ export function practiceLesson(id: PracticeId, { round, pace, weak, known }: Pra
         ...base,
         kind: 'check',
         tip: 'The clock starts on your first key. Type normally and keep your eyes on the screen.',
-        goalWpm: GOAL_WPM,
+        goalWpm: goal,
         pace: false,
         known: ALL_CHARS,
         seconds: 60,
@@ -156,7 +158,7 @@ export function practiceLesson(id: PracticeId, { round, pace, weak, known }: Pra
         parts: keyParts(focus, known, rnd),
       };
     case 'pairs':
-      return { ...base, kind: 'words', tip: 'Speed comes from rolling through common pairs.', parts: pairParts(known, rnd) };
+      return { ...base, kind: 'words', tip: 'Speed comes from rolling through common pairs.', parts: pairParts(pairs, known, rnd) };
     case 'words':
       return { ...base, kind: 'words', tip: 'Stay ahead of the marker.', parts: wordParts(known, rnd) };
     case 'combos':

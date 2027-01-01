@@ -5,6 +5,8 @@ import type { Run } from '@/lib/course/engine';
 import { layoutText, TILES } from '@/lib/course/parts';
 import { useSettings } from '@/lib/storage/useSettings';
 
+/** Width of one character of the code font, in em. */
+const CHAR = 0.61;
 const SCALE = { small: 0.84, medium: 1, large: 1.18 };
 
 type State = 'done' | 'missed' | 'now' | 'next';
@@ -106,7 +108,15 @@ export const LessonText: React.FC<LessonTextProps> = ({ tiles, run, pace, wrong 
 
   const visible = Math.min(ranges.length, isCode ? 4 : 3);
   const offset = Math.min(Math.max(0, at - 1), ranges.length - visible);
-  const cols = Math.max(...ranges.map(([a, b]) => b - a));
+  // Widths in em: one character of the font, plus the padding that globals.css gives letters and spaces.
+  const widest = Math.max(
+    ...ranges.map(([a, b]) => {
+      const line = run.text.slice(a, b);
+      if (isCode) return (line.length + 4) * CHAR;
+      const spaces = line.split(' ').length - 1 + (line.endsWith(' ') ? 1 : 0);
+      return line.replaceAll(' ', '').length * (CHAR + 0.09) + spaces * (CHAR + 0.32);
+    })
+  );
   const lineHeight = isCode ? 1.7 : 2;
   return (
     <div
@@ -117,8 +127,8 @@ export const LessonText: React.FC<LessonTextProps> = ({ tiles, run, pace, wrong 
       style={{
         lineHeight,
         fontSize: isCode
-          ? `min(${1.9 * scale}rem, ${2.75 * scale}dvh, calc((100vw - 5rem) / ${cols + 4} / 0.61))`
-          : `min(${2.6 * scale}rem, ${3.3 * scale}dvh, calc((100vw - 2.5rem) / ${Math.max(cols, phone ? 22 : 30)} / 0.74))`,
+          ? `min(${1.9 * scale}rem, calc(var(--code-max) * ${scale}), calc((100cqw - 3rem) / ${widest}))`
+          : `min(${2.6 * scale}rem, calc(var(--line-max) * ${scale}), calc(100cqw / ${Math.max(widest, phone ? 16 : 22)}))`,
       }}
     >
       <div className="overflow-hidden" style={{ height: `${visible * lineHeight}em` }}>

@@ -1,6 +1,6 @@
 import { lessonById, nextLesson, STAGES, type Lesson } from './curriculum.ts';
 import { PASS_ACCURACY } from './engine.ts';
-import { GOAL_WPM, PRACTICE, type PracticeId } from './practice.ts';
+import { PRACTICE, type PracticeId } from './practice.ts';
 import type { CourseProgress } from './progress.ts';
 
 export type Step =
@@ -84,7 +84,7 @@ export const DAYS: Day[] = [
     ],
   },
   {
-    title: 'Push for 60',
+    title: 'Push for speed',
     summary: 'Warm up, sprint, then take the check three times. Your best one counts.',
     steps: [
       practice('keys'),
@@ -122,7 +122,7 @@ const openStep = (p: CourseProgress, day: number): number =>
   });
 
 export const goalMet = (p: CourseProgress): boolean =>
-  p.checks.some((c) => c.wpm >= GOAL_WPM && c.accuracy >= PASS_ACCURACY);
+  p.checks.some((c) => c.wpm >= p.goal && c.accuracy >= PASS_ACCURACY);
 
 export interface NextStep {
   day: number;

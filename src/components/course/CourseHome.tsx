@@ -7,7 +7,6 @@ import { COURSE, LESSONS, STAGES, type Lesson } from '@/lib/course/curriculum';
 import { strokeFor } from '@/lib/course/keyboard';
 import { lessonParts } from '@/lib/course/parts';
 import { dayAt, nextStep, stepAction } from '@/lib/course/plan';
-import { GOAL_WPM } from '@/lib/course/practice';
 import { currentLesson, secondsToday, starsFor, streak, useProgress, weakKeys, type CourseProgress } from '@/lib/course/progress';
 import { useSettings } from '@/lib/storage/useSettings';
 import { Shell } from '../Shell';
@@ -112,7 +111,7 @@ const Today: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
       </div>
 
       <SmallCard title={step ? `Plan, day ${step.day}` : '7-day plan'} href={step ? step.href : '/plan'} action={step ? 'Next step' : 'Open the plan'}>
-        <p className="title-sm">{step ? stepAction(progress, step).label : progress.planStart ? 'All seven days done' : `Work towards ${GOAL_WPM} words a minute`}</p>
+        <p className="title-sm">{step ? stepAction(progress, step).label : progress.planStart ? 'All seven days done' : `Work towards ${progress.goal} words a minute`}</p>
         {step && <p className="mt-1 text-[var(--sub-color)]">{dayAt(step.day).title}</p>}
       </SmallCard>
 

@@ -14,7 +14,7 @@ const DRILLS: { id: PracticeId | 'own' | 'rain'; text: string; icon: LucideIcon 
   { id: 'keys', text: 'Built from what slows you down most right now.', icon: Target },
   { id: 'check', text: 'How fast and how accurate you are today.', icon: Gauge },
   { id: 'words', text: 'The words that fill every file, until they are automatic.', icon: Type },
-  { id: 'pairs', text: 'Two letters as one quick roll. This is where speed comes from.', icon: Combine },
+  { id: 'pairs', text: 'Two letters as one quick roll, your slowest pairs first.', icon: Combine },
   { id: 'combos', text: 'Arrows, brackets and quotes typed as single moves.', icon: Braces },
   { id: 'phrases', text: 'One sentence slowly, then twice at your sprint pace.', icon: MessageSquareText },
   { id: 'code', text: 'Real lines of code, a little faster than is comfortable.', icon: Code2 },

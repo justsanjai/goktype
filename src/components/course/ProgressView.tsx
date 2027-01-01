@@ -3,8 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { LESSONS } from '@/lib/course/curriculum';
-import { GOAL_WPM } from '@/lib/course/practice';
-import { currentLesson, dayLabel, resetProgress, slowness, starsFor, streak, useProgress, weakKeys, type CourseProgress } from '@/lib/course/progress';
+import { currentLesson, dayLabel, pairSlowness, resetProgress, slowness, slowPairs, starsFor, streak, useProgress, weakKeys, type CourseProgress } from '@/lib/course/progress';
 import { useSettings } from '@/lib/storage/useSettings';
 import { PageTitle, Shell } from '../Shell';
 import { Segmented } from '../ui/Segmented';
@@ -60,6 +59,32 @@ const WeakKeys: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
   );
 };
 
+const SlowPairs: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
+  const pairs = slowPairs(progress, 6);
+  if (pairs.length < 3) return null;
+  return (
+    <section className="card p-6 sm:p-8 lg:col-span-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="title-sm">Slow letter pairs</h2>
+          <p className="mt-1 text-[var(--sub-color)]">Two letters in a row that take you longer than usual.</p>
+        </div>
+        <Link href="/practice/pairs" className="btn-quiet">
+          Practise pairs
+        </Link>
+      </div>
+      <ul className="grid grid-cols-3 gap-3 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
+        {pairs.map((pair) => (
+          <li key={pair} className="rounded-2xl bg-[var(--bg-color)] px-3 py-4 text-center">
+            <span className="block font-mono text-2xl">{pair}</span>
+            <span className="mt-1 block text-sm text-[var(--sub-color)]">{Math.round((pairSlowness(progress, pair) - 1) * 100)}% slower</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
 const Course: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
   const { dailyMinutes } = useSettings();
   const [confirming, setConfirming] = useState(false);
@@ -82,7 +107,7 @@ const Course: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
 
       <Card title="One-minute checks" className="lg:col-span-2">
         {progress.checks.length > 1 ? (
-          <SpeedChart label="Words a minute in each one-minute check" goal={GOAL_WPM} points={progress.checks.slice(-40).map((c) => ({ when: dayLabel(c.day), wpm: c.wpm, accuracy: c.accuracy }))} />
+          <SpeedChart label="Words a minute in each one-minute check" goal={progress.goal} points={progress.checks.slice(-40).map((c) => ({ when: dayLabel(c.day), wpm: c.wpm, accuracy: c.accuracy }))} />
         ) : (
           <>
             <p className="mb-6 max-w-md text-[var(--sub-color)]">
@@ -106,6 +131,7 @@ const Course: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
       <Card title="Slow and missed">
         <WeakKeys progress={progress} />
       </Card>
+      <SlowPairs progress={progress} />
 
       <Card title="Your fingers" className="lg:col-span-2">
         <FingerChart progress={progress} />

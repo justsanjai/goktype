@@ -390,12 +390,12 @@ input[type='range']::-moz-range-thumb {
 .tile {
   display: grid;
   place-items: center;
-  width: min(10.2vw, 9.5dvh, calc(5.4rem * var(--scale, 1)));
-  height: min(12vw, 9.5dvh, calc(5.4rem * var(--scale, 1)));
+  width: min(10.2cqw, 11.5dvh, calc(5.4rem * var(--scale, 1)));
+  height: min(12cqw, 11.5dvh, calc(5.4rem * var(--scale, 1)));
   border-radius: 16px;
   background: var(--surface);
   font-family: var(--font-mono-face), ui-monospace, monospace;
-  font-size: min(5.4vw, 4.6dvh, calc(2.6rem * var(--scale, 1)));
+  font-size: min(5.4cqw, 5.6dvh, calc(2.6rem * var(--scale, 1)));
 }
 
 .tile[data-space] { color: color-mix(in oklab, var(--sub-color) 60%, transparent); }

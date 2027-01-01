@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { PASS_ACCURACY } from '@/lib/course/engine';
 import { DAYS, dayAt, goalMet, nextStep, stepAction, stepProgress } from '@/lib/course/plan';
-import { GOAL_WPM } from '@/lib/course/practice';
-import { dayLabel, startPlan, useProgress, type CourseProgress } from '@/lib/course/progress';
+import { GOALS, dayLabel, setGoal, startPlan, useProgress, type CourseProgress } from '@/lib/course/progress';
 import { Fold } from '../Fold';
 import { PageTitle, Shell } from '../Shell';
 import { Figures } from './Figures';
+import { Segmented } from '../ui/Segmented';
 import { SpeedChart } from '../ui/SpeedChart';
 
 const Steps: React.FC<{ n: number; progress: CourseProgress }> = ({ n, progress }) => (
@@ -62,32 +62,49 @@ const DayRow: React.FC<{ n: number; progress: CourseProgress; today: number }> =
   );
 };
 
+const GoalPicker: React.FC<{ goal: number }> = ({ goal }) => (
+  <Segmented label="Words a minute to work towards" value={goal} onChange={setGoal} options={GOALS.map((g) => ({ value: g, label: g }))} />
+);
+
 const NotStarted: React.FC<{ progress: CourseProgress }> = ({ progress }) => (
   <PageTitle
-    title={`Seven days towards ${GOAL_WPM} words a minute`}
-    lead={`About 45 minutes a day, built for code. ${GOAL_WPM} in a week is a stretch, and longer is normal if you are new to touch typing, so the plan keeps adding days until you get there.`}
+    title={`Seven days towards ${progress.goal} words a minute`}
+    lead={`About 45 minutes a day, built for code. ${progress.goal} in a week is a stretch, and longer is normal if you are new to touch typing, so the plan keeps adding days until you get there.`}
   >
-    <Link href={nextStep(progress)?.href ?? '/'} onClick={startPlan} className="btn-primary btn-lg">
-      Start day 1
-    </Link>
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+      <div className="flex items-center gap-3">
+        <span className="text-[var(--sub-color)]">Goal</span>
+        <GoalPicker goal={progress.goal} />
+      </div>
+      <Link href={nextStep(progress)?.href ?? '/'} onClick={startPlan} className="btn-primary btn-lg">
+        Start day 1
+      </Link>
+    </div>
   </PageTitle>
 );
 
 const Started: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
   const next = nextStep(progress);
   const action = next && stepAction(progress, next);
+  const higher = GOALS.find((g) => g > progress.goal);
   const best = Math.max(0, ...progress.checks.filter((c) => c.accuracy >= PASS_ACCURACY).map((c) => c.wpm));
   return (
     <>
       <PageTitle
-        title={next ? `Day ${next.day}. ${dayAt(next.day).title}` : `You type ${GOAL_WPM} words a minute`}
+        title={next ? `Day ${next.day}. ${dayAt(next.day).title}` : `You type ${progress.goal} words a minute`}
         lead={
           goalMet(progress)
             ? 'Goal reached. A little practice most days will keep your speed where it is.'
             : 'Take a few minutes off whenever your hands feel tight. Tired practice teaches mistakes.'
         }
-      />
-      <div className="mb-8 grid gap-4 lg:grid-cols-2">
+      >
+        {goalMet(progress) && higher && (
+          <button onClick={() => setGoal(higher)} className="btn-primary btn-lg">
+            Aim for {higher}
+          </button>
+        )}
+      </PageTitle>
+      <div className={`mb-8 grid gap-4 ${next ? 'lg:grid-cols-2' : ''}`}>
         {next && action && (
           <div className="card flex flex-col justify-between gap-8 p-6 sm:p-8">
             <div>
@@ -100,21 +117,24 @@ const Started: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
           </div>
         )}
         <div className="card flex flex-col justify-center gap-7 p-6 sm:p-8">
-          <Figures
-            items={[
-              [progress.checks.length ? String(progress.checks[0].wpm) : '–', 'first check'],
-              [best ? String(best) : '–', 'best check'],
-              [String(GOAL_WPM), 'goal'],
-            ]}
-          />
+          <div className="flex flex-wrap items-start justify-between gap-6">
+            <Figures
+              items={[
+                [progress.checks.length ? String(progress.checks[0].wpm) : '–', 'first check'],
+                [best ? String(best) : '–', 'best check'],
+                [String(progress.goal), 'goal'],
+              ]}
+            />
+            <GoalPicker goal={progress.goal} />
+          </div>
           {progress.checks.length > 1 ? (
             <SpeedChart
               label="Words a minute in each one-minute check"
-              goal={GOAL_WPM}
+              goal={progress.goal}
               points={progress.checks.slice(-30).map((c) => ({ when: dayLabel(c.day), wpm: c.wpm, accuracy: c.accuracy }))}
             />
           ) : (
-            <p className="text-[var(--sub-color)]">Words a minute in a one-minute check. Your line towards {GOAL_WPM} starts after the second one.</p>
+            <p className="text-[var(--sub-color)]">Words a minute in a one-minute check. Your line towards {progress.goal} starts after the second one.</p>
           )}
         </div>
       </div>

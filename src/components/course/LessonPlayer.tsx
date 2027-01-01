@@ -5,7 +5,7 @@ import Link from 'next/link';
 import confetti from 'canvas-confetti';
 import { Check, RotateCcw, X } from 'lucide-react';
 import type { Lesson } from '@/lib/course/curriculum';
-import { isDone, keyStats, press, scoreRuns, startRun, type KeyStat, type Run, type Score } from '@/lib/course/engine';
+import { GOOD_ACCURACY, isDone, keyStats, pairStats, press, scoreRuns, startRun, type KeyStat, type Run, type Score } from '@/lib/course/engine';
 import { charName, fingerLabel, strokeFor } from '@/lib/course/keyboard';
 import { fixPart, lessonParts, type Part } from '@/lib/course/parts';
 import { actionAfter, planStepFor, type Action } from '@/lib/course/plan';
@@ -57,16 +57,17 @@ const StepBar: React.FC<{ parts: Part[]; index: number; done: number }> = ({ par
   </div>
 );
 
-/** Left of the keyboard on wide screens: the steps, or the goal when there is one step. */
-const StepList: React.FC<{ parts: Part[]; index: number; goalWpm: number }> = ({ parts, index, goalWpm }) => (
-  <div className="hidden self-center xl:block">
-    {parts.length > 1 ? (
-      <ol className="grid gap-1" aria-label="Steps">
+/** Left of the text on wide screens: where you are in the lesson, and what to think about. */
+const Guide: React.FC<{ title: string; parts: Part[]; index: number; tip: string }> = ({ title, parts, index, tip }) => (
+  <aside aria-label="This lesson" className="hidden flex-col gap-5 pt-[5dvh] xl:flex">
+    <h1 className="title-md px-3">{title}</h1>
+    {parts.length > 1 && (
+      <ol className="grid gap-0.5" aria-label="Steps">
         {parts.map((p, i) => (
           <li
             key={i}
             aria-current={i === index ? 'step' : undefined}
-            className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-[var(--sub-color)] aria-[current]:bg-[var(--main-soft)] aria-[current]:font-medium aria-[current]:text-[var(--text-color)]"
+            className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-1.5 text-[var(--sub-color)] aria-[current]:bg-[var(--main-soft)] aria-[current]:font-medium aria-[current]:text-[var(--text-color)]"
           >
             <span className="grid w-5 shrink-0 place-items-center tabular-nums">
               {i < index ? <Check className="h-4 w-4 text-[var(--main-color)]" strokeWidth={3} aria-label="Done" /> : i + 1}
@@ -75,16 +76,16 @@ const StepList: React.FC<{ parts: Part[]; index: number; goalWpm: number }> = ({
           </li>
         ))}
       </ol>
-    ) : (
-      <LiveFigure value={String(goalWpm)} label="words a minute is the goal" />
     )}
-  </div>
+    <p className="px-3 text-[var(--sub-color)]">{tip}</p>
+  </aside>
 );
 
-const LiveFigure: React.FC<{ value: string; label: string }> = ({ value, label }) => (
-  <p className="px-3">
-    <span className="figure block text-4xl tabular-nums">{value}</span>
-    <span className="mt-1 block text-[var(--sub-color)]">{label}</span>
+const LiveFigure: React.FC<{ value: string; label: string; note?: string }> = ({ value, label, note }) => (
+  <p>
+    <span className="figure block text-5xl tabular-nums">{value}</span>
+    <span className="mt-2 block">{label}</span>
+    {note && <span className="block text-sm text-[var(--sub-color)]">{note}</span>}
   </p>
 );
 
@@ -182,7 +183,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat, ju
 
   const finishPart = () => {
     const current = runRef.current;
-    recordKeys(keyStats(current), Math.round(current.activeMs / 1000));
+    recordKeys(keyStats(current), Math.round(current.activeMs / 1000), pairStats(current));
     if (fix) return setFinished(true);
 
     doneRuns.current.push(current);
@@ -302,7 +303,9 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat, ju
   const home = homeOf(lesson);
   const showKeyboard = settings.lessonKeyboard;
   const showHands = settings.lessonHands;
-  const secondsLeft = lesson.seconds ? Math.ceil(lesson.seconds - elapsed / 1000) : 0;
+  const clock = lesson.seconds ? `0:${String(Math.min(59, Math.ceil(lesson.seconds - elapsed / 1000))).padStart(2, '0')}` : '';
+  const title = lesson.lang && !lesson.title.includes(lesson.lang) ? `${lesson.title}, ${lesson.lang}` : lesson.title;
+  const tip = part.tip ?? lesson.tip;
   const steps = fix ? [...parts, fix] : parts;
   const step = fix ? parts.length : index;
   const done = finished ? 1 : lesson.seconds ? elapsed / 1000 / lesson.seconds : run.pos / run.text.length;
@@ -344,17 +347,18 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat, ju
       {finished && outcome ? (
         <LessonResult lesson={lesson} outcome={outcome} onRepeat={restart} />
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col items-center px-3 pb-3 sm:px-6" onClick={() => inputRef.current?.focus()}>
+        <div
+          className="mx-auto grid min-h-0 w-full max-w-[110rem] flex-1 grid-rows-[minmax(0,1fr)] gap-x-10 px-3 pb-3 [--kb-max:min(46dvh,38rem)] [--line-max:3.3dvh] [--code-max:2.75dvh] sm:px-6 xl:grid-cols-[15rem_minmax(0,1fr)_15rem] xl:[--kb-max:min(56dvh,42rem)] xl:[--line-max:4.3dvh] xl:[--code-max:3.5dvh]"
+          onClick={() => inputRef.current?.focus()}
+        >
+          <Guide title={title} parts={steps} index={step} tip={tip} />
           {/* Heading, text and hint each keep their place from step to step. */}
-          <div className="flex min-h-[11rem] w-full flex-1 flex-col items-center pb-4 pt-4">
-            <div className="flex min-h-[5.5rem] flex-col items-center gap-1 text-center">
-              <h1 className="text-[var(--sub-color)]">
-                {lesson.title}
-                {lesson.lang && !lesson.title.includes(lesson.lang) && `, ${lesson.lang}`}
-              </h1>
+          <div className="flex min-h-0 min-w-0 flex-col items-center">
+            <div className="flex min-h-[5.5rem] flex-col items-center gap-1 pt-2 text-center xl:hidden">
+              <h1 className="text-[var(--sub-color)]">{title}</h1>
               {lesson.seconds ? (
                 <p className="figure text-3xl tabular-nums" role="timer">
-                  0:{String(Math.min(59, secondsLeft)).padStart(2, '0')}
+                  {clock}
                 </p>
               ) : (
                 steps.length > 1 && (
@@ -363,15 +367,9 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat, ju
                   </p>
                 )
               )}
-              <p className="max-w-2xl text-[var(--sub-color)]">
-                {capsLock && target !== target?.toUpperCase() ? (
-                  <strong className="font-semibold text-[var(--error-color)]">Caps Lock is on. Turn it off to continue.</strong>
-                ) : (
-                  (part.tip ?? lesson.tip)
-                )}
-              </p>
+              <p className="max-w-2xl text-[var(--sub-color)]">{tip}</p>
             </div>
-            <div className="grid w-full min-h-0 flex-1 items-center">
+            <div className="grid min-h-[6rem] w-full flex-1 items-center py-2 [container-type:inline-size]">
               <LessonText
                 tiles={!!part.tiles}
                 run={run}
@@ -379,11 +377,14 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat, ju
                 pace={paced && started ? Math.floor((lesson.goalWpm * 5 * elapsed) / 60000) : null}
               />
             </div>
-            <div className="flex h-8 w-full shrink-0 items-center justify-center">{target && <HowTo char={target} />}</div>
-          </div>
-          {(showKeyboard || showHands) && (
-            <div className="grid w-full max-w-[100rem] shrink-0 items-center gap-6 xl:grid-cols-[13rem_minmax(0,1fr)_13rem]">
-              <StepList parts={steps} index={step} goalWpm={lesson.goalWpm} />
+            <div className="mb-3 flex h-8 w-full shrink-0 items-center justify-center">
+              {capsLock && target !== target?.toUpperCase() ? (
+                <strong className="font-semibold text-[var(--error-color)]">Caps Lock is on. Turn it off to continue.</strong>
+              ) : (
+                target && <HowTo char={target} />
+              )}
+            </div>
+            {(showKeyboard || showHands) && (
               <KeyboardHands
                 target={target}
                 known={labels}
@@ -391,15 +392,16 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat, ju
                 showKeyboard={showKeyboard}
                 showHands={showHands}
                 demo={lesson.kind === 'intro' && step === 0 && !started}
-                maxHeight="min(52dvh, 38rem)"
-                className="w-full"
+                maxHeight="var(--kb-max)"
+                className="w-full shrink-0"
               />
-              <div className="hidden gap-8 self-center justify-self-end xl:grid xl:w-44">
-                <LiveFigure value={live ? String(live.wpm) : '–'} label="words a minute" />
-                <LiveFigure value={live ? `${live.accuracy}%` : '–'} label="accuracy" />
-              </div>
-            </div>
-          )}
+            )}
+          </div>
+          <aside aria-label="How it is going" className="hidden w-44 flex-col gap-8 justify-self-end pt-[5dvh] xl:flex">
+            {!!lesson.seconds && <LiveFigure value={clock} label="left" />}
+            <LiveFigure value={live ? String(live.wpm) : '–'} label="words a minute" note={judge ? undefined : `Goal ${lesson.goalWpm}`} />
+            <LiveFigure value={live ? `${live.accuracy}%` : '–'} label="accuracy" note={judge ? undefined : `Goal ${GOOD_ACCURACY}%`} />
+          </aside>
         </div>
       )}
     </main>
