@@ -4,10 +4,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import confetti from 'canvas-confetti';
 import { ArrowLeft, Hand, Keyboard, RotateCcw } from 'lucide-react';
-import { lessonText, nextLesson, type Lesson } from '@/lib/course/curriculum';
-import { isDone, keyStats, press, scoreRun, startRun, type KeyStat, type Run, type Score } from '@/lib/course/engine';
+import type { Lesson } from '@/lib/course/curriculum';
+import { isDone, keyStats, press, scoreRuns, startRun, type KeyStat, type Run, type Score } from '@/lib/course/engine';
 import { charName, fingerLabel, strokeFor } from '@/lib/course/keyboard';
-import { recordLesson } from '@/lib/course/progress';
+import { fixPart, lessonParts, type Part } from '@/lib/course/parts';
+import { actionAfter, planStepFor, type Action } from '@/lib/course/plan';
+import { progressNow, recordKeys, recordLesson, recordPractice, type CourseProgress } from '@/lib/course/progress';
 import { soundPlayer } from '@/lib/sound/soundPlayer';
 import { updateSettings, useSettings } from '@/lib/storage/useSettings';
 import { NavButton, SettingsButton, SoundButton } from '../Header';
@@ -30,6 +32,46 @@ const HowTo: React.FC<{ char: string }> = ({ char }) => {
   );
 };
 
+/** One segment per step, so it is clear how much is left. */
+const StepBar: React.FC<{ parts: Part[]; index: number; done: number }> = ({ parts, index, done }) => (
+  <div
+    role="progressbar"
+    aria-label="Lesson progress"
+    aria-valuemin={0}
+    aria-valuemax={100}
+    aria-valuenow={Math.round(((index + done) / parts.length) * 100)}
+    className="flex h-2.5 w-full max-w-xl gap-1.5"
+  >
+    {parts.map((p, i) => (
+      <div key={i} className="overflow-hidden rounded-full bg-[var(--line)]" style={{ flex: `${Math.max(20, p.text.length)} 1 0` }}>
+        <div
+          className="h-full rounded-full bg-[var(--good)] transition-[width] duration-200"
+          style={{ width: `${i < index ? 100 : i > index ? 0 : done * 100}%` }}
+        />
+      </div>
+    ))}
+  </div>
+);
+
+export interface LessonOutcome {
+  score: Score;
+  keys: Record<string, KeyStat>;
+  next: Action;
+  before: CourseProgress;
+}
+
+/**
+ * Runs when the page is left. Next.js keeps left pages in memory, so without this
+ * a lesson opened again would still show its last result.
+ */
+export function useOnLeave(fn: () => void) {
+  const ref = useRef(fn);
+  useEffect(() => {
+    ref.current = fn;
+  });
+  useEffect(() => () => ref.current(), []);
+}
+
 interface LessonPlayerProps {
   lesson: Lesson;
   /** Overrides "Try again", for lessons built outside the course. */
@@ -39,34 +81,84 @@ interface LessonPlayerProps {
 export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) => {
   const settings = useSettings();
   const [attempt, setAttempt] = useState(0);
-  const text = useMemo(() => lessonText(lesson, attempt), [lesson, attempt]);
-  const [run, setRun] = useState<Run>(() => startRun(text));
+  const parts = useMemo(() => lessonParts(lesson, attempt), [lesson, attempt]);
+  const [index, setIndex] = useState(0);
+  const [fix, setFix] = useState<Part | null>(null);
+  const part = fix ?? parts[index];
+  const [run, setRun] = useState<Run>(() => startRun(part.text));
   const [lastPress, setLastPress] = useState<KeyPress | null>(null);
   const [wrong, setWrong] = useState(0);
   const [capsLock, setCapsLock] = useState(false);
-  const [result, setResult] = useState<{ score: Score; keys: Record<string, KeyStat> } | null>(null);
+  /** Milliseconds since the first key of this part. Only kept up to date when something on screen needs it. */
+  const [elapsed, setElapsed] = useState(0);
+  const [outcome, setOutcome] = useState<LessonOutcome | null>(null);
+  const [finished, setFinished] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
   // Two keys can arrive before React renders, so the live run is kept in a ref as well.
   const runRef = useRef(run);
+  const doneRuns = useRef<Run[]>([]);
+  const startedAt = useRef(0);
+
+  const begin = useCallback((text: string) => {
+    const fresh = startRun(text);
+    runRef.current = fresh;
+    setRun(fresh);
+    setWrong(0);
+    setElapsed(0);
+  }, []);
 
   const restart = useCallback(() => {
-    if (onRepeat && result) return onRepeat();
-    const next = result ? attempt + 1 : attempt;
-    const fresh = startRun(lessonText(lesson, next));
-    runRef.current = fresh;
+    if (onRepeat && finished) return onRepeat();
+    const next = finished ? attempt + 1 : attempt;
+    doneRuns.current = [];
     setAttempt(next);
-    setRun(fresh);
+    setIndex(0);
+    setFix(null);
+    setOutcome(null);
+    setFinished(false);
     setLastPress(null);
-    setWrong(0);
-    setResult(null);
+    begin(lessonParts(lesson, next)[0].text);
     inputRef.current?.focus();
-  }, [attempt, lesson, onRepeat, result]);
+  }, [attempt, begin, finished, lesson, onRepeat]);
+
+  const finishPart = () => {
+    const current = runRef.current;
+    recordKeys(keyStats(current), Math.round(current.activeMs / 1000));
+    if (fix) return setFinished(true);
+
+    doneRuns.current.push(current);
+    const runs = doneRuns.current;
+    if (runs.length < parts.length) {
+      setIndex(runs.length);
+      begin(parts[runs.length].text);
+      return;
+    }
+
+    const score = scoreRuns(runs, lesson.goalWpm, lesson.seconds);
+    const before = progressNow();
+    if (lesson.number) recordLesson(lesson, score);
+    // A check always counts. Other practice has to be accurate enough to be worth anything.
+    else recordPractice(lesson, score, score.stars || lesson.seconds ? planStepFor(before, lesson.id) : null);
+    setOutcome({ score, keys: keyStats(...runs), next: actionAfter(before, progressNow(), lesson), before });
+
+    const repair = lesson.seconds || !lesson.known.includes(' ') ? null : fixPart(parts, runs);
+    if (repair) {
+      setFix(repair);
+      begin(repair.text);
+    } else {
+      setFinished(true);
+    }
+  };
 
   const type = (char: string) => {
     const before = runRef.current;
-    if (isDone(before)) return;
-    const after = press(before, char, performance.now());
+    if (finished || isDone(before)) return;
+    // A space typed out of habit after the last word belongs to the step that just ended.
+    if (before.pos === 0 && doneRuns.current.length && /\s/.test(char)) return;
+    const now = performance.now();
+    if (before.lastAt === null) startedAt.current = now;
+    const after = press(before, char, now);
     const ok = after.pos > before.pos;
     runRef.current = after;
     setRun(after);
@@ -74,17 +166,35 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
     const stroke = strokeFor(char);
     if (stroke) setLastPress((p) => ({ code: stroke.key.code, ok, n: (p?.n ?? 0) + 1 }));
     setWrong((w) => (ok ? 0 : w + 1));
-    if (!isDone(after)) return;
+    if (isDone(after)) finishPart();
+  };
 
-    const score = scoreRun(after, lesson.goalWpm);
-    const keys = keyStats(after);
-    recordLesson(lesson, score, keys);
-    setResult({ score, keys });
+  useEffect(() => {
+    if (!finished || !outcome) return;
     if (settings.soundPack === 'typewriter') soundPlayer.playBell(settings.soundVolume);
-    if (score.stars === 3 || (lesson.kind === 'check' && score.stars > 0)) {
+    if (outcome.score.stars === 3 || (lesson.kind === 'check' && outcome.score.stars > 0)) {
       confetti({ particleCount: 90, spread: 75, origin: { y: 0.45 }, disableForReducedMotion: true });
     }
-  };
+    // Once per finish: later changes to sound settings should not replay it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished]);
+
+  const finishRef = useRef(finishPart);
+  useEffect(() => {
+    finishRef.current = finishPart;
+  });
+
+  const started = run.lastAt !== null;
+  const paced = !!lesson.pace && !fix && !part.unpaced;
+  useEffect(() => {
+    if (!started || finished || !(paced || lesson.seconds)) return;
+    const id = setInterval(() => {
+      const ms = performance.now() - startedAt.current;
+      if (lesson.seconds && ms >= lesson.seconds * 1000) finishRef.current();
+      else setElapsed(ms);
+    }, 100);
+    return () => clearInterval(id);
+  }, [started, finished, paced, lesson.seconds, part]);
 
   const typeRef = useRef(type);
   useEffect(() => {
@@ -93,7 +203,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
 
   // Listen on the whole page, so typing works wherever the last click was.
   useEffect(() => {
-    if (result) return;
+    if (finished) return;
     inputRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       setCapsLock(e.getModifierState('CapsLock'));
@@ -109,12 +219,15 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [result]);
+  }, [finished]);
 
-  const target = result ? null : (run.text[run.pos] ?? null);
+  const target = finished ? null : (run.text[run.pos] ?? null);
   const showKeyboard = settings.lessonKeyboard;
   const showHands = settings.lessonHands;
-  const done = result ? 1 : run.pos / run.text.length;
+  const secondsLeft = lesson.seconds ? Math.ceil(lesson.seconds - elapsed / 1000) : 0;
+  const steps = fix ? [...parts, fix] : parts;
+  const step = fix ? parts.length : index;
+  const done = finished ? 1 : lesson.seconds ? elapsed / 1000 / lesson.seconds : run.pos / run.text.length;
 
   return (
     <main className="relative z-10 flex h-dvh min-h-[30rem] flex-col">
@@ -175,26 +288,39 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
         spellCheck={false}
       />
 
-      {result ? (
-        <LessonResult
-          lesson={lesson}
-          score={result.score}
-          keys={result.keys}
-          next={lesson.number > 0 ? nextLesson(lesson) : undefined}
-          onRepeat={restart}
-        />
+      {finished && outcome ? (
+        <LessonResult lesson={lesson} outcome={outcome} onRepeat={restart} />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col items-center px-3 sm:px-6" onClick={() => inputRef.current?.focus()}>
           <div className="flex min-h-[11rem] w-full flex-1 flex-col items-center justify-center gap-4 py-3">
+            {lesson.seconds ? (
+              <p className="text-2xl font-semibold tabular-nums" role="timer">
+                0:{String(Math.min(59, secondsLeft)).padStart(2, '0')}
+              </p>
+            ) : (
+              steps.length > 1 && (
+                <p key={step} className="fade-in -mb-2 text-center font-semibold" aria-live="polite">
+                  <span className="font-normal text-[var(--sub-color)]">
+                    Step {step + 1} of {steps.length}
+                  </span>{' '}
+                  {part.title}
+                </p>
+              )
+            )}
             <p className="max-w-2xl text-center text-sm text-[var(--sub-color)] sm:text-[15px]">
               {capsLock && target !== target?.toUpperCase() ? (
                 <strong className="text-[var(--error-color)]">Caps Lock is on. Turn it off to continue.</strong>
               ) : (
-                lesson.tip
+                (part.tip ?? lesson.tip)
               )}
             </p>
             <div className="w-full">
-              <LessonText lesson={lesson} run={run} wrong={wrong} />
+              <LessonText
+                tiles={!!part.tiles}
+                run={run}
+                wrong={wrong}
+                pace={paced && started ? Math.floor((lesson.goalWpm * 5 * elapsed) / 60000) : null}
+              />
             </div>
             {target && <HowTo char={target} />}
           </div>
@@ -205,8 +331,8 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
               lastPress={lastPress}
               showKeyboard={showKeyboard}
               showHands={showHands}
-              demo={lesson.kind === 'intro' && run.lastAt === null}
-              maxHeight={`min(${text.includes('\n') ? '46dvh' : '56dvh'}, 30.5rem)`}
+              demo={lesson.kind === 'intro' && step === 0 && !started}
+              maxHeight={`min(${run.text.includes('\n') ? '46dvh' : '50dvh'}, 30.5rem)`}
               className="w-full shrink-0"
             />
           )}
@@ -214,20 +340,15 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
       )}
 
       <footer className="flex h-12 shrink-0 items-center justify-center border-t border-[var(--line)] bg-[var(--sub-alt-color)] px-6">
-        <div
-          role="progressbar"
-          aria-label="Lesson progress"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(done * 100)}
-          className="h-2.5 w-full max-w-xl overflow-hidden rounded-full bg-[var(--line)]"
-        >
-          <div
-            className="h-full rounded-full bg-[var(--good)] transition-[width] duration-200"
-            style={{ width: `${done * 100}%` }}
-          />
-        </div>
+        <StepBar parts={steps} index={step} done={done} />
       </footer>
     </main>
   );
+};
+
+/** A course lesson that starts again each time it is opened. */
+export const CourseLesson: React.FC<{ lesson: Lesson }> = ({ lesson }) => {
+  const [visit, setVisit] = useState(0);
+  useOnLeave(() => setVisit((n) => n + 1));
+  return <LessonPlayer key={visit} lesson={lesson} />;
 };

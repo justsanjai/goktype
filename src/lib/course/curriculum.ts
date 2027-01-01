@@ -1,4 +1,4 @@
-import { WORD_POOL } from './words.ts';
+import type { Part } from './parts.ts';
 
 export type LessonKind = 'intro' | 'drill' | 'words' | 'text' | 'code' | 'check';
 
@@ -19,6 +19,14 @@ export interface Lesson {
   text?: string;
   /** Language shown on code lessons. */
   lang?: string;
+  /** Short real uses of the new keys, for keys that no plain word contains. */
+  use?: string;
+  /** Show a marker moving at the goal speed. */
+  pace?: boolean;
+  /** Length of a timed check. */
+  seconds?: number;
+  /** Ready-made parts, for practice built outside the course. */
+  parts?: Part[];
 }
 
 export interface Stage {
@@ -36,6 +44,7 @@ interface Draft {
   goalWpm?: number;
   text?: string;
   lang?: string;
+  use?: string;
 }
 
 interface StageDraft {
@@ -50,7 +59,7 @@ interface StageDraft {
 
 const pair = (keys: string) => keys.split('').join(' and ');
 
-const intro = (keys: string, tip: string, title = pair(keys)): Draft => ({ title, kind: 'intro', keys, tip });
+const intro = (keys: string, tip: string, title = pair(keys), use?: string): Draft => ({ title, kind: 'intro', keys, tip, use });
 
 const words = (keys: string, title = `Words with ${pair(keys)}`): Draft => ({
   title,
@@ -91,7 +100,12 @@ const DRAFTS: StageDraft[] = [
       intro('dk', 'D and K belong to your middle fingers.'),
       { title: 'Index and middle', kind: 'drill', keys: 'fjdk', tip: 'Keep your eyes on the screen, not on your hands.' },
       intro('sl', 'S and L belong to your ring fingers.'),
-      intro('a;', 'A and the semicolon belong to your little fingers. You will end a lot of lines with that semicolon.'),
+      intro(
+        'a;',
+        'A and the semicolon belong to your little fingers. You will end a lot of lines with that semicolon.',
+        undefined,
+        'add; ask; all; fall; salad; flask; lad; dad;'
+      ),
       { title: 'All eight fingers', kind: 'drill', keys: 'asdfjkl;', tip: 'Press lightly. Only one finger should move at a time.' },
       intro('gh', 'Reach inwards with your index fingers, then return to F and J.'),
       words('asdfghjkl', 'First real words'),
@@ -127,11 +141,26 @@ const DRAFTS: StageDraft[] = [
       words('vm'),
       intro('bn', 'B is a long reach for your left index finger. N is a short one for your right.'),
       words('bn'),
-      intro('c,', 'Curl your middle fingers down: C from D, comma from K.'),
+      intro(
+        'c,',
+        'Curl your middle fingers down: C from D, comma from K.',
+        undefined,
+        'code, cache, click, check, class, copy, clean, close,'
+      ),
       words('c'),
-      intro('x.', 'Curl your ring fingers down: X from S, full stop from L.'),
+      intro(
+        'x.',
+        'Curl your ring fingers down: X from S, full stop from L.',
+        undefined,
+        'index.js next. regex. text.md axis. mix. box.js exit.'
+      ),
       words('x'),
-      intro('z/', 'Curl your little fingers down: Z from A, slash from the semicolon.'),
+      intro(
+        'z/',
+        'Curl your little fingers down: Z from A, slash from the semicolon.',
+        undefined,
+        'lib/zoom src/zone size/ zip/ lazy/ a/z utils/zero'
+      ),
       words('z'),
       text(
         'File paths',
@@ -147,15 +176,35 @@ const DRAFTS: StageDraft[] = [
     summary: 'Capitals, quotes and questions, practised on commit messages and code comments.',
     goalWpm: 18,
     lessons: [
-      intro('JKLUIOPMNHY', 'Hold the left Shift with your left little finger while your right hand types the letter.', 'Left Shift'),
-      intro('ASDFGERTWQCVBXZ', 'Hold the right Shift with your right little finger while your left hand types the letter.', 'Right Shift'),
+      intro(
+        'JKLUIOPMNHY',
+        'Hold the left Shift with your left little finger while your right hand types the letter.',
+        'Left Shift',
+        'Java Kotlin Linux Ubuntu Ink Open Python Mac Node Helm Yarn'
+      ),
+      intro(
+        'ASDFGERTWQCVBXZ',
+        'Hold the right Shift with your right little finger while your left hand types the letter.',
+        'Right Shift',
+        'Ada Swift Docker Figma Git Express React Vue Windows Query Bash Xcode Zig'
+      ),
       text(
         'Names you will type a lot',
         'Use the Shift on the opposite side from the letter.',
         'React Node Python Linux Docker Swift Kotlin Ruby Java Rust Git Vue Azure Xcode Postgres Ubuntu'
       ),
-      intro('\'"', 'Both quotes are one key to the right of the semicolon. Add left Shift for the double quote.', 'Quotes'),
-      intro(':?!', 'Colon and question mark are Shift with your right little finger. The exclamation mark is Shift and 1.', 'Colon, ? and !'),
+      intro(
+        '\'"',
+        'Both quotes are one key to the right of the semicolon. Add left Shift for the double quote.',
+        'Quotes',
+        '\'name\' "id" "user" \'yes\' don\'t "Save" can\'t \'a\' "b" it\'s'
+      ),
+      intro(
+        ':?!',
+        'Colon and question mark are Shift with your right little finger. The exclamation mark is Shift and 1.',
+        'Colon, ? and !',
+        'Why? Done! Note: Fixed! Ready? Next: Really? Yes! Error: Who?'
+      ),
       text(
         'Commit messages',
         'Start with a capital and a verb. Keep it short.',
@@ -178,13 +227,43 @@ const DRAFTS: StageDraft[] = [
     summary: 'Ports, versions, dates and status codes, typed without looking down.',
     goalWpm: 16,
     lessons: [
-      intro('47', 'Reach two rows up with your index fingers: 4 from F, 7 from J.'),
-      intro('56', 'Still your index fingers, leaning inwards: 5 on the left hand, 6 on the right.'),
-      intro('38', 'Middle fingers: 3 from D, 8 from K.'),
-      intro('29', 'Ring fingers: 2 from S, 9 from L.'),
-      intro('10', 'Little fingers: 1 from A, 0 from the semicolon.'),
+      intro(
+        '47',
+        'Reach two rows up with your index fingers: 4 from F, 7 from J.',
+        undefined,
+        'port 47 step 7 4 items 7 days line 74 page 47 room 4'
+      ),
+      intro(
+        '56',
+        'Still your index fingers, leaning inwards: 5 on the left hand, 6 on the right.',
+        undefined,
+        '5 tests 6 files line 56 size 64 475 576 65 rows 7 of 56'
+      ),
+      intro(
+        '38',
+        'Middle fingers: 3 from D, 8 from K.',
+        undefined,
+        '3 items 8 bit port 83 348 v3 853 day 38 line 83'
+      ),
+      intro(
+        '29',
+        'Ring fingers: 2 from S, 9 from L.',
+        undefined,
+        '2 users 9 rows 529 v2.9 256 984 line 29 92 files'
+      ),
+      intro(
+        '10',
+        'Little fingers: 1 from A, 0 from the semicolon.',
+        undefined,
+        '10 items v1.0 404 1080 200 501 1.0.1 100 days 2010'
+      ),
       { title: 'All ten digits', kind: 'drill', keys: '1234567890', tip: 'Let your whole hand move up slightly, then settle back on the home row.' },
-      intro('-', 'The hyphen is one key right of 0, with your right little finger.', 'Hyphen'),
+      intro(
+        '-',
+        'The hyphen is one key right of 0, with your right little finger.',
+        'Hyphen',
+        'sign-in log-out 2-3 pre-build 10-20 up-to-date re-run 5-9'
+      ),
       text(
         'Ports and status codes',
         'Try to see each number as one shape, not separate digits.',
@@ -207,28 +286,88 @@ const DRAFTS: StageDraft[] = [
     summary: 'The keys ordinary typing courses skip, and the ones that slow most developers down.',
     goalWpm: 16,
     lessons: [
-      intro('()', 'Hold left Shift. The opening bracket is your ring finger on 9, the closing one your little finger on 0.', 'Parentheses'),
-      intro('[]', 'No Shift needed. Both are your right little finger, just past P.', 'Square brackets'),
-      intro('{}', 'The same keys as square brackets, with left Shift held.', 'Curly braces'),
+      intro(
+        '()',
+        'Hold left Shift. The opening bracket is your ring finger on 9, the closing one your little finger on 0.',
+        'Parentheses',
+        'run() get(id) add(1, 2) (a) map(fn) (x, y) len(list) exit(0)'
+      ),
+      intro(
+        '[]',
+        'No Shift needed. Both are your right little finger, just past P.',
+        'Square brackets',
+        'a[0] list[1] [1, 2] rows[i] [] args[2] [a, b] key[id]'
+      ),
+      intro(
+        '{}',
+        'The same keys as square brackets, with left Shift held.',
+        'Curly braces',
+        '{} {id: 1} {a, b} {name} { x: 2 } {key: [1]} run({})'
+      ),
       text(
         'Brackets together',
         'Type the opening and closing brackets as one movement.',
         'run() get(id) list[0] items[i] {} [] {id: 7} [1, 2, 3] map[key] call(fn(x)) {a: [1, 2]} (a, b) rows[0][1]'
       ),
-      intro('=+', 'Your right little finger, two keys right of 0. Add left Shift for the plus.', 'Equals and plus'),
-      intro('_', 'The hyphen key with left Shift held.', 'Underscore'),
-      intro('<>', 'Left Shift with comma for less than, and with full stop for greater than.', 'Angle brackets'),
+      intro(
+        '=+',
+        'Your right little finger, two keys right of 0. Add left Shift for the plus.',
+        'Equals and plus',
+        'a = 1 x = y + 2 n += 1 i = i + 1 1 + 2 = 3 b = a + c'
+      ),
+      intro(
+        '_',
+        'The hyphen key with left Shift held.',
+        'Underscore',
+        'user_id is_open max_size _name file_path get_all created_at __init__'
+      ),
+      intro(
+        '<>',
+        'Left Shift with comma for less than, and with full stop for greater than.',
+        'Angle brackets',
+        'a < b x > 1 <div> </p> n <= 5 i >= 0 <br /> List<int>'
+      ),
       text(
         'Assign and compare',
         'Put a space on each side of an operator.',
         'x = 1; y += 2; a == b; a >= 10; b <= 20; i < n; total = a + b; max_size = 64; is_open = a > b; i = i + 1;'
       ),
-      intro('&|', 'Ampersand is Shift and 7. The pipe is Shift and the key above Enter.', 'And, or, pipe'),
-      intro('*%', 'Star is left Shift and 8. Percent is right Shift and 5.', 'Star and percent'),
-      intro('@#', 'Right Shift with 2 for the at sign, and with 3 for the hash.', 'At and hash'),
-      intro('$^', 'Right Shift and 4 for the dollar. Left Shift and 6 for the caret.', 'Dollar and caret'),
-      intro('`~', 'Top left corner, with your left little finger. Add right Shift for the tilde.', 'Backtick and tilde'),
-      intro('\\', 'The key above Enter, with your right little finger.', 'Backslash'),
+      intro(
+        '&|',
+        'Ampersand is Shift and 7. The pipe is Shift and the key above Enter.',
+        'And, or, pipe',
+        'a && b x || y ls | wc a & b cat | sort ok && go on || off'
+      ),
+      intro(
+        '*%',
+        'Star is left Shift and 8. Percent is right Shift and 5.',
+        'Star and percent',
+        '2 * 3 n % 2 50% *.js a * b 100% **bold** x *= 2 10 % 3'
+      ),
+      intro(
+        '@#',
+        'Right Shift with 2 for the at sign, and with 3 for the hash.',
+        'At and hash',
+        '@media #main @app #42 me@home.dev #fff @types/node #include'
+      ),
+      intro(
+        '$^',
+        'Right Shift and 4 for the dollar. Left Shift and 6 for the caret.',
+        'Dollar and caret',
+        '$HOME ^1.2 $5 $id 2 ^ 3 ${x} $PATH ^a.b$ $1'
+      ),
+      intro(
+        '`~',
+        'Top left corner, with your left little finger. Add right Shift for the tilde.',
+        'Backtick and tilde',
+        '`code` ~/app ~1.2 `npm run` ~/.ssh `id` cd ~ `a` ~x'
+      ),
+      intro(
+        '\\',
+        'The key above Enter, with your right little finger.',
+        'Backslash',
+        '\\n \\t C:\\dev \\d+ a\\b \\\\ \\s* D:\\code\\app'
+      ),
       text(
         'Symbols in the wild',
         'These reaches feel odd at first. Slow and exact beats fast and wrong.',
@@ -554,6 +693,8 @@ function buildCourse(): Stage[] {
         goalWpm: draft.goalWpm ?? stage.goalWpm,
         text: draft.text,
         lang: draft.lang,
+        use: draft.use,
+        pace: draft.kind === 'check' && !!draft.goalWpm,
       };
     }),
   }));
@@ -565,126 +706,3 @@ export const ALL_CHARS = LESSONS[LESSONS.length - 1].known;
 
 export const lessonById = (id: string): Lesson | undefined => LESSONS.find((l) => l.id === id);
 export const nextLesson = (lesson: Lesson): Lesson | undefined => LESSONS[lesson.number];
-
-// ── Text generation ────────────────────────────────────────────
-
-/** Small seeded generator, so a lesson reads the same on the server and in the browser. */
-function seeded(seed: string) {
-  let h = 2166136261;
-  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
-  return () => {
-    h = (h + 0x6d2b79f5) | 0;
-    let t = Math.imul(h ^ (h >>> 15), 1 | h);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-type Random = () => number;
-const pick = <T>(list: readonly T[] | string, rnd: Random) => list[Math.floor(rnd() * list.length)] as T;
-
-function introText(keys: string[], known: string, rnd: Random): string {
-  if (keys[0] === ' ') return 'f j f j ff jj fj jf f jj ff j';
-  if (!known.includes(' ')) return 'fffjjjfjfjffjjjfjf';
-  if (keys.length === 1) {
-    const k = keys[0];
-    const mates = 'asdfjkl;';
-    return Array.from({ length: 10 }, (_, i) => (i % 3 === 0 ? k.repeat(3) : pick<string>(mates, rnd) + k + pick<string>(mates, rnd))).join(' ');
-  }
-  if (keys.length === 2) {
-    const [a, b] = keys;
-    return [a + a + a, b + b + b, a + b + a, b + a + b, a + a + b, b + b + a, a + b, b + a, a + b + b, b + a + a].join(' ');
-  }
-  if (keys.length === 3) {
-    const [a, b, c] = keys;
-    return [a + a + a, b + b + b, c + c + c, a + b + c, c + b + a, b + a + c, a + c + b, c + a + b].join(' ');
-  }
-  // Shift lessons: a capital followed by lowercase home keys, so Shift is tapped rather than held down.
-  return keys.map((k) => k + pick<string>('asdf', rnd) + pick<string>('jkl', rnd)).join(' ');
-}
-
-const drillText = (keys: string[], rnd: Random): string =>
-  Array.from({ length: 14 }, () => {
-    let group = '';
-    const size = 3 + Math.floor(rnd() * 2);
-    while (group.length < size) {
-      const c = pick(keys, rnd);
-      if (!group.endsWith(c + c)) group += c;
-    }
-    return group;
-  }).join(' ');
-
-export function wordsFor(focus: string[], known: string): string[] {
-  const typeable = WORD_POOL.filter((w) => [...w].every((c) => known.includes(c)));
-  return typeable.filter((w) => focus.some((k) => w.includes(k)));
-}
-
-function pickWords(pool: string[], count: number, rnd: Random): string {
-  const out: string[] = [];
-  let bag: string[] = [];
-  while (out.length < count) {
-    if (!bag.length) bag = [...pool];
-    out.push(bag.splice(Math.floor(rnd() * bag.length), 1)[0]);
-  }
-  return out.join(' ');
-}
-
-/** The text to type. `attempt` changes generated lessons so a repeat is not word-for-word the same. */
-export function lessonText(lesson: Lesson, attempt = 0): string {
-  if (lesson.text) return lesson.text;
-  const rnd = seeded(`${lesson.id}:${attempt}`);
-  if (lesson.kind === 'intro') return introText(lesson.keys, lesson.known, rnd);
-  if (lesson.kind === 'drill') return drillText(lesson.keys, rnd);
-  const stageKeys = STAGES.find((s) => s.id === lesson.stageId)?.lessons.flatMap((l) => l.keys) ?? [];
-  const focus = lesson.keys.length ? lesson.keys : stageKeys;
-  return pickWords(wordsFor(focus, lesson.known), lesson.kind === 'check' ? 24 : 16, rnd);
-}
-
-/** A practice lesson built around the keys someone misses most. */
-export function reviewLesson(weakKeys: string[], attempt: number): Lesson {
-  const rnd = seeded(`review:${weakKeys.join('')}:${attempt}`);
-  const drills = weakKeys.flatMap((k) => [k + k + k, pick<string>('asdf', rnd) + k + pick<string>('jkl;', rnd)]);
-  const pool = wordsFor(
-    weakKeys.filter((k) => /[a-z]/.test(k)),
-    ALL_CHARS
-  );
-  return {
-    id: 'review',
-    number: 0,
-    stageId: 'review',
-    title: 'Practise your weak keys',
-    kind: 'drill',
-    keys: weakKeys,
-    known: ALL_CHARS,
-    tip: 'Go slowly enough to get every key right the first time.',
-    goalWpm: 20,
-    text: [drills.join(' '), pool.length ? pickWords(pool, 12, rnd) : drills.reverse().join(' ')].join(' '),
-  };
-}
-
-/** Lessons shown as large tiles, one short group at a time. */
-export const usesTiles = (lesson: Lesson): boolean => lesson.kind === 'intro' || lesson.kind === 'drill';
-
-/** Split text into [start, end) ranges: screens of tiles, wrapped prose, or lines of code. */
-export function layoutText(body: string, width: number): [number, number][] {
-  const out: [number, number][] = [];
-  if (body.includes('\n')) {
-    let start = 0;
-    for (const line of body.split('\n')) {
-      out.push([start, Math.min(body.length, start + line.length + 1)]);
-      start += line.length + 1;
-    }
-    return out;
-  }
-  let start = 0;
-  while (start < body.length) {
-    let end = Math.min(body.length, start + width);
-    if (end < body.length) {
-      const space = body.lastIndexOf(' ', end - 1);
-      if (space > start) end = space + 1;
-    }
-    out.push([start, end]);
-    start = end;
-  }
-  return out;
-}

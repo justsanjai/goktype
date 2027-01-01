@@ -1,8 +1,8 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import type { KeyStat, Score } from './engine';
-import { LESSONS, STAGES, type Lesson } from './curriculum';
+import type { KeyStat, Score } from './engine.ts';
+import { ALL_CHARS, LESSONS, STAGES, type Lesson } from './curriculum.ts';
 
 const KEY = 'goktype_course_v1';
 
@@ -20,9 +20,32 @@ export interface CourseProgress {
   days: Record<string, number>;
   /** Stages opened early with "Start here". */
   opened: string[];
+  /** Results of the one-minute check, oldest first. */
+  checks: Check[];
+  /** Finished rounds of each practice, which also seed the next round's text. */
+  rounds: Record<string, number>;
+  /** When the week plan was started, as YYYY-MM-DD. */
+  planStart: string | null;
+  /** Finished practice rounds per plan step, keyed "day.step". */
+  plan: Record<string, number>;
 }
 
-const EMPTY: CourseProgress = { lessons: {}, keys: {}, days: {}, opened: [] };
+export interface Check {
+  day: string;
+  wpm: number;
+  accuracy: number;
+}
+
+const EMPTY: CourseProgress = {
+  lessons: {},
+  keys: {},
+  days: {},
+  opened: [],
+  checks: [],
+  rounds: {},
+  planStart: null,
+  plan: {},
+};
 
 let current: CourseProgress | null = null;
 const listeners = new Set<() => void>();
@@ -38,6 +61,10 @@ function load(): CourseProgress {
       keys: isObject(raw.keys) ? raw.keys : {},
       days: isObject(raw.days) ? raw.days : {},
       opened: Array.isArray(raw.opened) ? raw.opened : [],
+      checks: Array.isArray(raw.checks) ? raw.checks : [],
+      rounds: isObject(raw.rounds) ? raw.rounds : {},
+      planStart: typeof raw.planStart === 'string' ? raw.planStart : null,
+      plan: isObject(raw.plan) ? raw.plan : {},
     };
   } catch {
     return EMPTY;
@@ -78,41 +105,63 @@ export const useProgress = (): CourseProgress | null => useSyncExternalStore(sub
 export const dayKey = (d: Date): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export function recordLesson(lesson: Lesson, score: Score, keys: Record<string, KeyStat>): void {
+/** Saved progress right now, for code outside rendering. */
+export const progressNow = snapshot;
+
+/** Save the keys and time of one finished part, so leaving a lesson halfway keeps them. */
+export function recordKeys(keys: Record<string, KeyStat>, seconds: number): void {
   const p = snapshot();
   const nextKeys = { ...p.keys };
   for (const [c, s] of Object.entries(keys)) {
-    const old = nextKeys[c] ?? { hits: 0, misses: 0 };
-    let hits = old.hits + s.hits;
-    let misses = old.misses + s.misses;
+    const old = nextKeys[c];
+    const sum = {
+      hits: (old?.hits ?? 0) + s.hits,
+      misses: (old?.misses ?? 0) + s.misses,
+      // Progress saved before keys were timed has neither of these.
+      ms: (old?.ms ?? 0) + s.ms,
+      timed: (old?.timed ?? 0) + s.timed,
+    };
     // Keep roughly the last 200 presses, so a key that has improved stops counting as weak.
-    if (hits + misses > 200) {
-      hits /= 2;
-      misses /= 2;
-    }
-    nextKeys[c] = { hits, misses };
+    const keep = sum.hits + sum.misses > 200 ? 0.5 : 1;
+    nextKeys[c] = { hits: sum.hits * keep, misses: sum.misses * keep, ms: sum.ms * keep, timed: sum.timed * keep };
   }
-
   const today = dayKey(new Date());
+  save({ ...p, keys: nextKeys, days: { ...p.days, [today]: (p.days[today] ?? 0) + Math.max(1, seconds) } });
+}
+
+export function recordLesson(lesson: Lesson, score: Score): void {
+  const p = snapshot();
   const old = p.lessons[lesson.id];
   save({
     ...p,
-    keys: nextKeys,
-    days: { ...p.days, [today]: (p.days[today] ?? 0) + Math.max(1, score.seconds) },
-    lessons:
-      lesson.id === 'review'
-        ? p.lessons
-        : {
-            ...p.lessons,
-            [lesson.id]: {
-              stars: Math.max(old?.stars ?? 0, score.stars),
-              // Speed only counts when the run was accurate enough to pass.
-              bestWpm: Math.max(old?.bestWpm ?? 0, score.stars ? score.wpm : 0),
-              bestAccuracy: Math.max(old?.bestAccuracy ?? 0, score.accuracy),
-              attempts: (old?.attempts ?? 0) + 1,
-            },
-          },
+    lessons: {
+      ...p.lessons,
+      [lesson.id]: {
+        stars: Math.max(old?.stars ?? 0, score.stars),
+        // Speed only counts when the run was accurate enough to pass.
+        bestWpm: Math.max(old?.bestWpm ?? 0, score.stars ? score.wpm : 0),
+        bestAccuracy: Math.max(old?.bestAccuracy ?? 0, score.accuracy),
+        attempts: (old?.attempts ?? 0) + 1,
+      },
+    },
   });
+}
+
+/** Save a practice round. `planStep` is the plan step it counts towards, if any. */
+export function recordPractice(lesson: Lesson, score: Score, planStep: string | null): void {
+  const p = snapshot();
+  const check: Check = { day: dayKey(new Date()), wpm: score.wpm, accuracy: score.accuracy };
+  save({
+    ...p,
+    rounds: { ...p.rounds, [lesson.id]: (p.rounds[lesson.id] ?? 0) + 1 },
+    checks: lesson.seconds ? [...p.checks, check] : p.checks,
+    plan: planStep ? { ...p.plan, [planStep]: (p.plan[planStep] ?? 0) + 1 } : p.plan,
+  });
+}
+
+export function startPlan(): void {
+  const p = snapshot();
+  if (!p.planStart) save({ ...p, planStart: dayKey(new Date()) });
 }
 
 export function openStage(stageId: string): void {
@@ -145,13 +194,47 @@ export function currentLesson(p: CourseProgress | null): Lesson {
   return LESSONS[Math.min(furthest + 1, LESSONS.length - 1)];
 }
 
-/** Keys missed most often, worst first. Needs a few presses before a key can count. */
+const isLetter = (c: string) => /^[a-z]$/.test(c);
+const meanMs = (stats: KeyStat[]): number => {
+  const timed = stats.reduce((n, s) => n + (s.timed ?? 0), 0);
+  return timed ? stats.reduce((n, s) => n + (s.ms ?? 0), 0) / timed : 0;
+};
+
+/** How much slower than your average letter a key is: 1.5 means half as slow again. */
+export function slowness(p: CourseProgress, char: string): number {
+  const average = meanMs(Object.entries(p.keys).filter(([c]) => isLetter(c)).map(([, s]) => s));
+  const s = p.keys[char];
+  return average && (s?.timed ?? 0) >= 6 ? meanMs([s]) / average : 1;
+}
+
+/** Keys that cost the most time, worst first: often missed, or slow letters. Needs a few presses to count. */
 export function weakKeys(p: CourseProgress, limit = 5): string[] {
+  const cost = ([c, s]: [string, KeyStat]) => {
+    const missed = s.misses / (s.hits + s.misses);
+    // Symbols are slower for everyone, so only letters are judged on speed.
+    const slow = isLetter(c) ? slowness(p, c) - 1 : 0;
+    return (missed > 0.05 ? missed * 4 : 0) + (slow > 0.35 ? slow : 0);
+  };
   return Object.entries(p.keys)
-    .filter(([c, s]) => c !== ' ' && c !== '\n' && s.hits + s.misses >= 6 && s.misses / (s.hits + s.misses) > 0.05)
-    .sort(([, a], [, b]) => b.misses / (b.hits + b.misses) - a.misses / (a.hits + a.misses))
+    .filter(([c, s]) => c !== ' ' && c !== '\n' && s.hits + s.misses >= 6)
+    .map((e): [string, number] => [e[0], cost(e)])
+    .filter(([, n]) => n > 0)
+    .sort(([, a], [, b]) => b - a)
     .slice(0, limit)
     .map(([c]) => c);
+}
+
+/** Speed for sprints: a little above the last check, which is where speed grows. */
+export function practicePace(p: CourseProgress): number {
+  const last = p.checks.at(-1);
+  return last ? Math.min(150, Math.max(15, Math.round(last.wpm * 1.1) + 1)) : 20;
+}
+
+/** Characters practice may use: only what someone on the plan has learned, or the whole keyboard for everyone else. */
+export function practiceChars(p: CourseProgress): string {
+  const learned = new Set(LESSONS.filter((l) => starsFor(p, l.id) > 0).flatMap((l) => l.keys));
+  const enough = [...learned].filter(isLetter).length >= 12;
+  return p.planStart && enough ? [...learned, ' ', '\n'].join('') : ALL_CHARS;
 }
 
 /** Days practised in a row, ending today or yesterday. */

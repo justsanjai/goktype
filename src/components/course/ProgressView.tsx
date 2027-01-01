@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { LESSONS } from '@/lib/course/curriculum';
 import { KEYS, type Key } from '@/lib/course/keyboard';
-import { resetProgress, starsFor, streak, useProgress, weakKeys, type CourseProgress } from '@/lib/course/progress';
+import { resetProgress, slowness, starsFor, streak, useProgress, weakKeys, type CourseProgress } from '@/lib/course/progress';
 import { Footer } from '../Footer';
 import { Header } from '../Header';
 
@@ -67,7 +67,7 @@ const Loaded: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
     [`${stars}`, 'stars'],
     [`${days}`, days === 1 ? 'day in a row' : 'days in a row'],
     [`${minutes}`, 'minutes practised'],
-    [`${best}`, 'best words a minute'],
+    [`${best}`, 'best lesson speed'],
   ];
 
   return (
@@ -88,21 +88,22 @@ const Loaded: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
           <KeyMap progress={progress} />
         </div>
         <div>
-          <h2 className="text-xl font-semibold">Weak keys</h2>
+          <h2 className="text-xl font-semibold">Slow and missed keys</h2>
           {weak.length ? (
             <>
               <ul className="my-4 flex flex-col gap-2">
                 {weak.map((c) => {
                   const s = progress.keys[c];
+                  const slow = Math.round((slowness(progress, c) - 1) * 100);
                   return (
                     <li key={c} className="flex items-center gap-3">
                       <span className="kbd !text-base">{c}</span>
-                      <span className="text-[var(--sub-color)]">{Math.round((s.hits / (s.hits + s.misses)) * 100)}% accurate</span>
+                      <span className="text-[var(--sub-color)]">{Math.round((s.hits / (s.hits + s.misses)) * 100)}% accurate{slow >= 20 && `, ${slow}% slower than your average`}</span>
                     </li>
                   );
                 })}
               </ul>
-              <Link href="/lesson/review" className="btn-primary">
+              <Link href="/practice/keys" className="btn-primary">
                 Practise these keys
               </Link>
             </>
