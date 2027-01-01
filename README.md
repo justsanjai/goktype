@@ -67,8 +67,8 @@ Both share six key sounds, and light, dark and colour themes that can follow you
 You need Node.js 20.9 or later.
 
 ```bash
-git clone https://github.com/justsanjai/hexis.git
-cd hexis
+git clone https://github.com/justsanjai/goktype.git
+cd goktype
 npm install
 npm run dev
 ```
