@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   caretStyle: 'line',
   lessonHands: true,
   lessonKeyboard: true,
+  skinTone: 'medium',
   testGuide: false,
   punctuation: false,
   numbers: false,

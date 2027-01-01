@@ -206,7 +206,8 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
               showKeyboard={showKeyboard}
               showHands={showHands}
               demo={lesson.kind === 'intro' && run.lastAt === null}
-              className={`w-full max-w-[56rem] shrink-0 ${text.includes('\n') ? 'max-h-[46dvh]' : 'max-h-[56dvh]'}`}
+              maxHeight={`min(${text.includes('\n') ? '46dvh' : '56dvh'}, 30.5rem)`}
+              className="w-full shrink-0"
             />
           )}
         </div>
