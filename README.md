@@ -20,13 +20,13 @@ A free touch typing course for developers. Start with two keys, follow the hands
 8. Real code, in 15 languages and tools
 9. Speed, from 30 to 60 words a minute
 
-Six topics are open from the start: terminal, Git, web pages, data and APIs, algorithms, and writing at work.
+Ten topics are open from the start: terminal, Git, web pages, data and APIs, algorithms, React, testing, AI with Python, deploying, and writing at work.
 
 - **Step by step:** each lesson moves from the new keys on their own, to reaches, to mixed keys, to real words or code. A last step repeats the words you missed or paused on.
 - **Lifelike hands:** 3D hands bend at every joint to put the right fingertip on the next key, and the opposite little finger holds Shift. Choose from four skin tones. You can hide the hands or the keyboard once you no longer need them.
 - **Stars:** one for passing (85% accuracy), two for 95% accuracy, three for also reaching the speed goal. Passing opens the next lesson.
 - **Skip ahead:** choose "Start here" on any stage, or take the [start check](https://typing.gokgok.in/start). It measures letters, punctuation, numbers and symbols in about two minutes and opens the stage that fits.
-- **Progress:** speed over time, a calendar of practice days, a map of the keys you miss, the keys you are slowest on, and milestones.
+- **Progress:** speed over time, a calendar of practice days, a map of the keys you miss, how each finger does, this week against the last, and milestones.
 - **Search:** press `Ctrl` + `K` (`⌘` + `K` on a Mac) to jump to any lesson, practice round or page.
 - **Backup:** save everything to a file from Settings, and restore it in another browser.
 
@@ -43,11 +43,11 @@ The practice rounds are new each time and can be used on their own:
 
 ## The code library
 
-More than 90 short pieces in 18 languages and tools, from TypeScript and Python to SQL, Git and Docker. Type one to set a speed, and a marker moves at that speed the next time. You can also paste a file of your own. It is cut into steps of about ten lines and stays in your browser.
+About 100 short pieces in 20 languages and tools, from TypeScript and Python to SQL, Git and Docker. Type one to set a speed, and a marker moves at that speed the next time. You can also paste a file of your own. It is cut into steps of about ten lines and stays in your browser.
 
 ## Shortcuts
 
-Six sets to learn by pressing them: text boxes, VS Code (editing and navigation), the terminal, and Vim (movement and editing). You go through a set once with the keys showing, then from memory in a new order. Missed ones come back at the end. Mac keys are shown on a Mac.
+Nine sets to learn by pressing them: text boxes, VS Code (editing and navigation), the terminal, Vim (movement and editing), tmux, browser DevTools and GitHub. You go through a set once with the keys showing, then from memory in a new order. Missed ones come back at the end. Mac keys are shown on a Mac.
 
 ## The typing test
 

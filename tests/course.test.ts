@@ -10,7 +10,7 @@ import { MILESTONES, longestStreak, newlyReached } from '../src/lib/course/miles
 import { placement, placementLesson, verdict } from '../src/lib/course/placement.ts';
 import { newRain, rain, spawnDelay, type Rain } from '../src/lib/course/rain.ts';
 import { cleanCode, codeParts } from '../src/lib/course/ownCode.ts';
-import { currentLesson, isUnlocked, practiceChars, weakKeys, type CourseProgress } from '../src/lib/course/progress.ts';
+import { byFinger, currentLesson, isUnlocked, practiceChars, span, weakKeys, type CourseProgress } from '../src/lib/course/progress.ts';
 import { SHORTCUT_SETS, matches, strokesOf, type Press } from '../src/lib/course/shortcuts.ts';
 import { LANGUAGES, codeTokens, pieceOfDay, snippetKey } from '../src/lib/course/snippets.ts';
 
@@ -365,4 +365,27 @@ test('every shortcut can be lit up on the keyboard picture', async () => {
           assert.ok(codes.length > 0, `${set.id}: ${item.does}`);
           for (const code of codes) assert.ok(onBoard.has(code), `${set.id}: ${item.does} needs ${code}`);
         }
+});
+
+test('seven days are compared with the seven before, and each finger is judged on its own keys', () => {
+  const today = new Date(2027, 0, 20, 12);
+  const check = (day: string, wpm: number, accuracy: number) => ({ day, wpm, accuracy });
+  const p = progress({
+    days: { '2027-01-20': 600, '2027-01-14': 60, '2027-01-13': 300 },
+    checks: [check('2027-01-12', 30, 96), check('2027-01-15', 44, 70), check('2027-01-20', 38, 95)],
+    keys: {
+      a: { hits: 18, misses: 2, ms: 4000, timed: 20 },
+      '!': { hits: 10, misses: 0, ms: 0, timed: 0 },
+      j: { hits: 9, misses: 1, ms: 900, timed: 5 },
+    },
+  });
+  assert.deepEqual(span(p, 7, 0, today), { seconds: 660, days: 2, best: 38 });
+  assert.deepEqual(span(p, 7, 7, today), { seconds: 300, days: 1, best: 30 });
+  const fingers = byFinger(p);
+  assert.equal(fingers.length, 8);
+  assert.deepEqual(fingers[0].finger, 'left-pinky');
+  assert.equal(fingers[0].presses, 30);
+  assert.equal(Math.round(fingers[0].missed * 10), 67);
+  assert.equal(fingers[0].ms, 200);
+  assert.deepEqual([fingers[4].missed, fingers[4].ms], [10, 0]);
 });

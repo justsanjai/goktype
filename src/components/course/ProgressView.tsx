@@ -11,7 +11,9 @@ import { Segmented } from '../ui/Segmented';
 import { SpeedChart } from '../ui/SpeedChart';
 import { Calendar } from './Calendar';
 import { Figures } from './Figures';
+import { FingerChart } from './FingerChart';
 import { KeyMap } from './KeyMap';
+import { LastDays } from './LastDays';
 import { Milestones } from './Milestones';
 import { TestHistory } from './TestHistory';
 
@@ -103,6 +105,13 @@ const Course: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
       </Card>
       <Card title="Slow and missed">
         <WeakKeys progress={progress} />
+      </Card>
+
+      <Card title="Your fingers" className="lg:col-span-2">
+        <FingerChart progress={progress} />
+      </Card>
+      <Card title="Last 7 days">
+        <LastDays progress={progress} />
       </Card>
 
       <Card title="Milestones" className="lg:col-span-3">
