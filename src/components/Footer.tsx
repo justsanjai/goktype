@@ -2,7 +2,7 @@
 
 import React from 'react';
 
-export const Footer: React.FC = () => {
+export const Footer: React.FC<{ shortcuts?: boolean }> = ({ shortcuts = false }) => {
   return (
     <footer className="w-full max-w-6xl px-5 sm:px-8 py-6 mt-auto flex flex-col-reverse sm:flex-row items-center justify-between gap-4 font-mono text-[11px] text-[var(--sub-color)] select-none">
       <div className="flex items-center gap-2">
@@ -30,7 +30,7 @@ export const Footer: React.FC = () => {
         </a>
       </div>
 
-      <div className="flex items-center gap-4">
+      {shortcuts && <div className="flex items-center gap-4">
         <span className="flex items-center gap-1.5">
           <span className="kbd">tab</span> restart
         </span>
@@ -41,7 +41,7 @@ export const Footer: React.FC = () => {
           <span className="kbd">ctrl</span>
           <span className="kbd">⌫</span> delete word
         </span>
-      </div>
+      </div>}
     </footer>
   );
 };

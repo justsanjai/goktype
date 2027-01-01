@@ -6,12 +6,13 @@ const PBS_KEY = 'goktype_pbs_v1';
 const PROFILE_KEY = 'goktype_profile_v1';
 
 export const DEFAULT_SETTINGS: UserSettings = {
-  theme: 'gok',
+  theme: 'daylight',
   soundPack: 'typewriter',
   soundVolume: 0.7,
   caretStyle: 'line',
-  showHandsPreview: false,
-  showKeyboard: false,
+  lessonHands: true,
+  lessonKeyboard: true,
+  testGuide: false,
   punctuation: false,
   numbers: false,
   quickRestart: 'tab',
@@ -58,13 +59,7 @@ export function loadSettings(): UserSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw);
-    return {
-      ...DEFAULT_SETTINGS,
-      ...parsed,
-      showHandsPreview: false,
-      showKeyboard: false,
-    };
+    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
   } catch {
     return DEFAULT_SETTINGS;
   }

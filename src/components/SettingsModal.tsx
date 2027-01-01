@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Check, Palette, Sliders, TextCursor, Volume2 } from 'lucide-react';
+import { Check, Hand, Palette, Sliders, TextCursor, Volume2 } from 'lucide-react';
 import { CaretStyle, SoundPack, UserSettings } from '@/types';
 import { THEMES } from '@/lib/constants/themes';
 import { soundPlayer } from '@/lib/sound/soundPlayer';
@@ -22,6 +22,12 @@ const SOUND_PACKS: { id: SoundPack; label: string; hint: string }[] = [
   { id: 'pop', label: 'Pop', hint: 'bubble' },
   { id: 'beep', label: 'Synth', hint: '8-bit' },
   { id: 'off', label: 'Off', hint: 'silent' },
+];
+
+const GUIDES: { id: 'lessonKeyboard' | 'lessonHands' | 'testGuide'; label: string }[] = [
+  { id: 'lessonKeyboard', label: 'Keyboard in lessons' },
+  { id: 'lessonHands', label: 'Hands in lessons' },
+  { id: 'testGuide', label: 'Keyboard and hands in the typing test' },
 ];
 
 const CARETS: { id: CaretStyle; preview: React.ReactNode }[] = [
@@ -106,6 +112,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, s
               </button>
             );
           })}
+        </div>
+      </Section>
+
+      <Section icon={<Hand className="w-3.5 h-3.5" />} title="Finger guides">
+        <div className="flex flex-col gap-1">
+          {GUIDES.map((g) => (
+            <label key={g.id} className="flex items-center justify-between gap-4 rounded-xl px-1 py-2 text-sm cursor-pointer">
+              {g.label}
+              <input
+                type="checkbox"
+                checked={settings[g.id]}
+                onChange={(e) => {
+                  const on = e.target.checked;
+                  onUpdateSettings((prev) => ({ ...prev, [g.id]: on }));
+                }}
+                className="w-5 h-5 accent-[var(--main-color)]"
+              />
+            </label>
+          ))}
         </div>
       </Section>
 

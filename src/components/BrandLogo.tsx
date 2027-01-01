@@ -16,12 +16,12 @@ export const BrandMark: React.FC<{ className?: string }> = ({ className = 'w-8 h
   <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
     <defs>
       <linearGradient id="gk-cap" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" style={{ stopColor: 'var(--main-color)' }} />
-        <stop offset="1" style={{ stopColor: 'color-mix(in oklab, var(--main-color) 72%, black)' }} />
+        <stop offset="0" style={{ stopColor: 'var(--brand)' }} />
+        <stop offset="1" style={{ stopColor: 'color-mix(in oklab, var(--brand) 72%, black)' }} />
       </linearGradient>
     </defs>
     {/* keycap skirt */}
-    <rect x="2" y="4" width="36" height="34" rx="10" style={{ fill: 'color-mix(in oklab, var(--main-color) 55%, black)' }} />
+    <rect x="2" y="4" width="36" height="34" rx="10" style={{ fill: 'color-mix(in oklab, var(--brand) 55%, black)' }} />
     {/* keycap top */}
     <rect x="2" y="2" width="36" height="32" rx="10" fill="url(#gk-cap)" />
     <rect x="3" y="3" width="34" height="30" rx="9" fill="none" stroke="white" strokeOpacity="0.28" />
@@ -29,13 +29,13 @@ export const BrandMark: React.FC<{ className?: string }> = ({ className = 'w-8 h
     <path
       d="M22.5 13.5h-5a4.5 4.5 0 0 0 0 9h5v-9Zm0 9v1.5a4 4 0 0 1-4 4h-3"
       fill="none"
-      style={{ stroke: 'var(--bg-color)' }}
+      style={{ stroke: '#14161c' }}
       strokeWidth="3.2"
       strokeLinecap="round"
       strokeLinejoin="round"
     />
     {/* caret */}
-    <rect className="logo-caret" x="26.5" y="11" width="3" height="14" rx="1.5" style={{ fill: 'var(--bg-color)' }} />
+    <rect className="logo-caret" x="26.5" y="11" width="3" height="14" rx="1.5" style={{ fill: '#14161c' }} />
   </svg>
 );
 

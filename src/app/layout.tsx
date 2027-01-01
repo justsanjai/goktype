@@ -19,8 +19,8 @@ const mono = JetBrains_Mono({
 const siteUrl = 'https://typing.gokgok.in';
 
 export const viewport: Viewport = {
-  themeColor: '#0b0c10',
-  colorScheme: 'dark',
+  themeColor: '#f3f4f7',
+  colorScheme: 'light dark',
   width: 'device-width',
   initialScale: 1,
 };
@@ -28,22 +28,24 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'GokType — Minimalist Speed Typing Test & EdClub Finger Trainer',
+    default: 'GokType: Learn to type like a programmer',
     template: '%s | GokType',
   },
   description:
-    'GokType is a sleek, minimalist speed typing test inspired by Monkeytype with authentic mechanical keyboard sound effects, live WPM analysis, and EdClub-style interactive hand and finger guides. 100% free and private.',
+    'A free touch typing course for developers. Start with two keys, follow the animated hands, and work up to brackets, operators and real code in 15 languages and tools.',
   applicationName: 'GokType',
   authors: [{ name: 'Sanjai Gandhi', url: 'https://github.com/justsanjai' }],
   generator: 'Next.js',
   keywords: [
+    'learn touch typing',
+    'typing course for programmers',
+    'typing practice for developers',
+    'code typing practice',
     'typing test',
     'monkeytype clone',
     'speed typing test',
     'wpm test',
     'touch typing practice',
-    'edclub typing tutor',
-    'typing club hands guide',
     'finger position typing trainer',
     'mechanical keyboard sounds typing',
     'holy panda typing sound',
@@ -55,9 +57,6 @@ export const metadata: Metadata = {
   ],
   creator: 'Sanjai Gandhi',
   publisher: 'gokgok.in',
-  alternates: {
-    canonical: siteUrl,
-  },
   robots: {
     index: true,
     follow: true,
@@ -70,9 +69,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'GokType — Minimalist Speed Typing Test & EdClub Finger Trainer',
+    title: 'GokType: Learn to type like a programmer',
     description:
-      'Train touch typing speed with tactile mechanical keyboard sounds, live WPM analysis, and EdClub-style finger guides. 100% client-side with LocalStorage.',
+      'A free touch typing course for developers. Start with two keys, follow the animated hands, and work up to brackets, operators and real code in 15 languages and tools.',
     url: siteUrl,
     siteName: 'GokType',
     locale: 'en_US',
@@ -80,9 +79,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'GokType — Minimalist Speed Typing Test & EdClub Finger Trainer',
+    title: 'GokType: Learn to type like a programmer',
     description:
-      'Minimalist Monkeytype clone with tactile mechanical keyboard audio and interactive EdClub finger position guides.',
+      'A free touch typing course for developers. Start with two keys, follow the animated hands, and work up to brackets, operators and real code in 15 languages and tools.',
     creator: '@SANJAI_GANDHI_0',
   },
   icons: {
@@ -103,7 +102,7 @@ export default function RootLayout({
     name: 'GokType',
     url: siteUrl,
     description:
-      'A sleek, minimalist speed typing test featuring tactile mechanical keyboard sounds, live WPM analysis, and EdClub-style interactive hand and finger guides.',
+      'A free touch typing course for developers. Start with two keys, follow the animated hands, and work up to brackets, operators and real code in 15 languages and tools.',
     applicationCategory: 'EducationalApplication',
     operatingSystem: 'All',
     browserRequirements: 'Requires JavaScript',
@@ -134,10 +133,10 @@ export default function RootLayout({
       },
       {
         '@type': 'Question',
-        name: 'What is the EdClub finger position guide in GokType?',
+        name: 'How does GokType show which finger to use?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'GokType displays a color-coded virtual QWERTY keyboard and animated Left and Right hands highlighting exactly which finger should hit each key for proper touch-typing ergonomics.',
+          text: 'Every lesson shows a keyboard with a pair of hands on it. The finger for the next key moves to that key, and the opposite little finger holds Shift when it is needed.',
         },
       },
       {

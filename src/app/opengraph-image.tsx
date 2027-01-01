@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-export const alt = 'GokType — Minimalist Speed Typing Test & EdClub Finger Trainer';
+export const alt = 'GokType: Learn to type like a programmer';
 export const size = {
   width: 1200,
   height: 630,
@@ -63,7 +63,7 @@ export default async function Image() {
             marginBottom: 36,
           }}
         >
-          Type with intent. A calm, fast typing test with live analytics and real keyboard sounds.
+          Learn to type like a programmer, from your first two keys to real code.
         </div>
 
         {/* Feature Pills */}
@@ -97,7 +97,7 @@ export default async function Image() {
               fontSize: 18,
             }}
           >
-            Authentic Typewriter & Mechanical Audio
+            Free touch typing course
           </div>
           <div
             style={{

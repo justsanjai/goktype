@@ -2,14 +2,14 @@ import { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'GokType — Minimalist Speed Typing Test & Trainer',
+    name: 'GokType: Learn to type like a programmer',
     short_name: 'GokType',
     description:
-      'Train touch typing speed with tactile mechanical keyboard sounds and live WPM analysis.',
+      'A touch typing course for developers, with animated hands and real code.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#0c0c0e',
-    theme_color: '#ffffff',
+    background_color: '#f3f4f7',
+    theme_color: '#f3f4f7',
     icons: [
       {
         src: '/icon.png',

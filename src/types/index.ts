@@ -9,6 +9,7 @@ export type CaretStyle = 'line' | 'block' | 'underline' | 'box' | 'off';
 export type SoundPack = 'off' | 'mechanical' | 'tactile' | 'thock' | 'typewriter' | 'pop' | 'beep';
 
 export type ThemeId =
+  | 'daylight'
   | 'gok'
   | 'serika_dark'
   | 'catppuccin'
@@ -27,6 +28,8 @@ export type ThemeId =
 
 export interface Theme {
   id: ThemeId;
+  /** Light themes set this so native controls match. */
+  scheme?: 'light' | 'dark';
   name: string;
   bg: string;
   mainColor: string;
@@ -102,8 +105,11 @@ export interface UserSettings {
   soundPack: SoundPack;
   soundVolume: number;
   caretStyle: CaretStyle;
-  showHandsPreview: boolean;
-  showKeyboard: boolean;
+  /** Guides on the lesson screen. */
+  lessonHands: boolean;
+  lessonKeyboard: boolean;
+  /** Keyboard and hands below the typing test. */
+  testGuide: boolean;
   punctuation: boolean;
   numbers: boolean;
   quickRestart: 'tab' | 'esc' | 'off';
