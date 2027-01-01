@@ -4,9 +4,10 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { LESSONS } from '@/lib/course/curriculum';
 import { KEYS, type Key } from '@/lib/course/keyboard';
-import { resetProgress, slowness, starsFor, streak, useProgress, weakKeys, type CourseProgress } from '@/lib/course/progress';
+import { currentLesson, resetProgress, slowness, starsFor, streak, useProgress, weakKeys, type CourseProgress } from '@/lib/course/progress';
 import { Footer } from '../Footer';
 import { Header } from '../Header';
+import { Figures } from './Figures';
 
 const U = 60;
 
@@ -53,52 +54,54 @@ const KeyMap: React.FC<{ progress: CourseProgress }> = ({ progress }) => (
   </svg>
 );
 
-const Loaded: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
-  const [confirming, setConfirming] = useState(false);
+const Summary: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
   const passed = LESSONS.filter((l) => starsFor(progress, l.id) > 0).length;
-  const stars = LESSONS.reduce((n, l) => n + starsFor(progress, l.id), 0);
   const minutes = Math.round(Object.values(progress.days).reduce((a, b) => a + b, 0) / 60);
   const best = Math.max(0, ...Object.values(progress.lessons).map((l) => l.bestWpm));
   const days = streak(progress);
-  const weak = weakKeys(progress);
+  return (
+    <Figures
+      items={[
+        [`${passed}/${LESSONS.length}`, 'lessons passed'],
+        [`${LESSONS.reduce((n, l) => n + starsFor(progress, l.id), 0)}`, 'stars'],
+        [`${days}`, days === 1 ? 'day in a row' : 'days in a row'],
+        [`${minutes}`, 'minutes practised'],
+        [`${best}`, 'best words a minute'],
+      ]}
+    />
+  );
+};
 
-  const stats: [string, string][] = [
-    [`${passed}/${LESSONS.length}`, 'lessons passed'],
-    [`${stars}`, 'stars'],
-    [`${days}`, days === 1 ? 'day in a row' : 'days in a row'],
-    [`${minutes}`, 'minutes practised'],
-    [`${best}`, 'best lesson speed'],
-  ];
+const Loaded: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
+  const [confirming, setConfirming] = useState(false);
+  const weak = weakKeys(progress);
+  const begun = Object.keys(progress.keys).length > 0;
 
   return (
     <>
-      <dl className="flex flex-wrap gap-x-12 gap-y-6">
-        {stats.map(([value, label]) => (
-          <div key={label} className="flex flex-col-reverse">
-            <dt className="text-sm text-[var(--sub-color)]">{label}</dt>
-            <dd className="text-4xl font-semibold tracking-tight">{value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <section className="grid items-start gap-8 lg:grid-cols-[1.9fr_1fr]">
+      <section className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[2fr_1fr]">
         <div>
-          <h2 className="text-xl font-semibold">Your keys</h2>
-          <p className="mb-4 mt-1 text-[var(--sub-color)]">The redder a key, the more often you miss it.</p>
+          <h2 className="section-title">Your keys</h2>
+          <p className="mb-6 mt-2 text-lg text-[var(--sub-color)]">The redder a key, the more often you miss it.</p>
           <KeyMap progress={progress} />
         </div>
         <div>
-          <h2 className="text-xl font-semibold">Slow and missed keys</h2>
+          <h2 className="section-title">Slow and missed</h2>
           {weak.length ? (
             <>
-              <ul className="my-4 flex flex-col gap-2">
+              <ul className="my-6 flex flex-col gap-3">
                 {weak.map((c) => {
                   const s = progress.keys[c];
                   const slow = Math.round((slowness(progress, c) - 1) * 100);
                   return (
-                    <li key={c} className="flex items-center gap-3">
-                      <span className="kbd !text-base">{c}</span>
-                      <span className="text-[var(--sub-color)]">{Math.round((s.hits / (s.hits + s.misses)) * 100)}% accurate{slow >= 20 && `, ${slow}% slower than your average`}</span>
+                    <li key={c} className="flex items-center gap-4">
+                      <span className="w-12 shrink-0">
+                        <span className="cap !h-12 !text-lg">{c}</span>
+                      </span>
+                      <span>
+                        {Math.round((s.hits / (s.hits + s.misses)) * 100)}% accurate
+                        {slow >= 20 && `, ${slow}% slower than your average`}
+                      </span>
                     </li>
                   );
                 })}
@@ -108,14 +111,19 @@ const Loaded: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
               </Link>
             </>
           ) : (
-            <p className="mt-2 text-[var(--sub-color)]">
-              {passed ? 'None right now. Keep going.' : 'Take a lesson and the keys you miss most will show up here.'}
-            </p>
+            <>
+              <p className="mb-6 mt-2 text-lg text-[var(--sub-color)]">
+                {begun ? 'None right now. Keep going.' : 'Take a lesson and the keys you miss most will show up here.'}
+              </p>
+              <Link href={`/lesson/${currentLesson(progress).id}`} className="btn-primary">
+                {begun ? 'Next lesson' : 'Start a lesson'}
+              </Link>
+            </>
           )}
         </div>
       </section>
 
-      <section className="border-t border-[var(--line)] pt-6 text-sm text-[var(--sub-color)]">
+      <section className="border-t-2 border-[var(--text-color)] pt-6 text-[15px] text-[var(--sub-color)]">
         <p>Your progress is saved in this browser only.</p>
         {confirming ? (
           <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -146,12 +154,15 @@ const Loaded: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
 export const ProgressView: React.FC = () => {
   const progress = useProgress();
   return (
-    <div className="relative z-10 flex min-h-screen flex-col items-center">
-      <Header />
-      <main className="flex w-full max-w-6xl flex-1 flex-col gap-12 px-5 py-10 sm:px-8">
-        <h1 className="text-4xl font-semibold tracking-tight">Your progress</h1>
-        {progress && <Loaded progress={progress} />}
-      </main>
+    <div className="flex min-h-screen flex-col">
+      <div className="field">
+        <Header />
+        <div className="wrap flex min-h-64 flex-col justify-end gap-9 pb-12 pt-8 sm:pt-12">
+          <h1 className="page-title">Your progress</h1>
+          {progress && <Summary progress={progress} />}
+        </div>
+      </div>
+      <main className="wrap flex flex-1 flex-col gap-14 py-14 sm:py-16">{progress && <Loaded progress={progress} />}</main>
       <Footer />
     </div>
   );

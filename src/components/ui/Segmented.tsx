@@ -47,13 +47,13 @@ export function Segmented<T extends string | number>({
     return () => ro.disconnect();
   }, [value, options]);
 
-  const pad = size === 'sm' ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[13px]';
+  const pad = size === 'sm' ? 'px-3 py-1.5 text-[15px]' : 'px-3 py-1.5 text-[15px]';
 
   return (
     <div ref={wrapRef} role="radiogroup" aria-label={ariaLabel} className="relative flex items-center">
       <span
         aria-hidden="true"
-        className="absolute top-0 bottom-0 rounded-[10px] bg-[var(--main-soft)] ring-1 ring-inset ring-[var(--main-color)]/20 transition-[transform,width,opacity] duration-300 ease-[var(--ease-out)]"
+        className="absolute top-0 bottom-0 rounded-[10px] bg-[var(--text-color)] transition-[transform,width,opacity] duration-300 ease-[var(--ease-out)]"
         style={{
           width: pill?.w ?? 0,
           transform: `translateX(${pill?.x ?? 0}px)`,
@@ -69,9 +69,9 @@ export function Segmented<T extends string | number>({
             aria-checked={active}
             title={o.title}
             onClick={() => onChange(o.value)}
-            className={`relative z-10 flex items-center gap-1.5 rounded-[10px] font-medium transition-colors duration-200 active:scale-[0.96] ${pad} ${
+            className={`relative z-10 flex items-center gap-1.5 rounded-[10px] font-semibold transition-colors duration-200 active:scale-[0.96] ${pad} ${
               active
-                ? 'text-[var(--main-color)]'
+                ? 'text-[var(--bg-color)]'
                 : 'text-[var(--sub-color)] hover:text-[var(--text-color)]'
             }`}
           >

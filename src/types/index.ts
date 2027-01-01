@@ -39,6 +39,11 @@ export interface Theme {
   textColor: string;
   errorColor: string;
   errorExtraColor: string;
+  /** Large flat colour areas and the text on them. Default to the surface and text colours. */
+  field?: string;
+  fieldInk?: string;
+  /** Keycaps drawn on the field. */
+  fieldKey?: string;
 }
 
 export type FingerName =

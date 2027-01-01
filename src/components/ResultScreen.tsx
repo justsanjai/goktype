@@ -39,10 +39,10 @@ const Stat: React.FC<{
   const v = useCountUp(value, hero ? 1100 : 900, delay);
   return (
     <div className="rise flex flex-col" style={{ animationDelay: `${delay}ms` }}>
-      <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--sub-color)] mb-2">{label}</span>
+      <span className="mb-2 text-[15px] font-semibold text-[var(--sub-color)]">{label}</span>
       <span
         className={`font-display font-bold tabular-nums leading-none tracking-[-0.04em] ${
-          hero ? 'text-7xl sm:text-8xl text-[var(--main-color)]' : 'text-4xl sm:text-5xl text-[var(--text-color)]'
+          hero ? 'text-7xl sm:text-8xl' : 'text-4xl sm:text-5xl text-[var(--text-color)]'
         }`}
       >
         {v}
@@ -110,7 +110,7 @@ const Chart: React.FC<{ result: TestResult }> = ({ result }) => {
 
   return (
     <div className="relative">
-      <div className="flex items-center gap-5 font-mono text-[11px] text-[var(--sub-color)] mb-3">
+      <div className="flex items-center gap-5 text-sm text-[var(--sub-color)] mb-3">
         <span className="flex items-center gap-1.5">
           <span className="w-3 h-[3px] rounded-full bg-[var(--main-color)]" /> wpm
         </span>
@@ -211,7 +211,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ result, onNextTest, 
   useEffect(() => {
     if (!result.isPb) return;
     const accent = getComputedStyle(document.documentElement).getPropertyValue('--main-color').trim() || '#ffb020';
-    const colors = [accent, '#ffffff'];
+    const colors = ['#ffd21e', '#1f4bff', accent];
     const end = Date.now() + 1600;
     let raf = 0;
     const frame = () => {
@@ -252,9 +252,9 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ result, onNextTest, 
   return (
     <div className="view-enter w-full max-w-4xl flex flex-col select-none py-6">
       {result.isPb && (
-        <div className="rise self-start mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--main-color)]/30 bg-[var(--main-soft)] px-3.5 py-1.5 text-xs font-semibold">
-          <Trophy className="w-3.5 h-3.5 text-[var(--main-color)]" />
-          <span className="shimmer-text">new personal best</span>
+        <div className="rise self-start mb-6 inline-flex items-center gap-2 rounded-lg bg-[var(--brand)] px-3.5 py-1.5 text-[15px] font-bold text-[var(--brand-ink)]">
+          <Trophy className="w-4 h-4" />
+          New personal best
         </div>
       )}
 
@@ -264,7 +264,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ result, onNextTest, 
           <Stat label="accuracy" value={result.accuracy} suffix="%" hero delay={140} />
         </div>
 
-        <div className="rise min-w-0 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6" style={{ animationDelay: '200ms' }}>
+        <div className="rise min-w-0 rounded-2xl bg-[var(--surface)] p-5 sm:p-6" style={{ animationDelay: '200ms' }}>
           {timeline.length > 1 ? (
             <Chart result={result} />
           ) : (
@@ -277,7 +277,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ result, onNextTest, 
         <Stat label="raw" value={result.rawWpm} delay={260} />
         <Stat label="consistency" value={result.consistency} suffix="%" delay={320} />
         <div className="rise flex flex-col" style={{ animationDelay: '380ms' }}>
-          <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--sub-color)] mb-2">characters</span>
+          <span className="mb-2 text-[15px] font-semibold text-[var(--sub-color)]">characters</span>
           <span className="font-display text-2xl sm:text-3xl font-bold tabular-nums tracking-tight" title="correct / incorrect / extra / missed">
             <span className="text-[var(--text-color)]">{c.correct}</span>
             <span className="text-[var(--sub-color)]">/</span>
@@ -289,11 +289,11 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ result, onNextTest, 
           </span>
         </div>
         <div className="rise flex flex-col" style={{ animationDelay: '440ms' }}>
-          <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--sub-color)] mb-2">test</span>
+          <span className="mb-2 text-[15px] font-semibold text-[var(--sub-color)]">test</span>
           <span className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-color)]">
             {result.mode} <span className="text-[var(--main-color)]">{result.modeConfig}</span>
           </span>
-          <span className="font-mono text-[11px] text-[var(--sub-color)] mt-1">
+          <span className="text-sm text-[var(--sub-color)] mt-1">
             {result.duration}s{result.punctuation ? ' · punctuation' : ''}
             {result.numbers ? ' · numbers' : ''}
           </span>
@@ -303,21 +303,21 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ result, onNextTest, 
       <div className="rise mt-12 flex flex-wrap items-center justify-center gap-2.5" style={{ animationDelay: '520ms' }}>
         <button
           onClick={onNextTest}
-          className="group flex items-center gap-2 rounded-2xl bg-[var(--main-color)] px-6 py-3 text-sm font-semibold text-[var(--bg-color)] shadow-[0_10px_30px_-10px_var(--main-color)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-12px_var(--main-color)] active:translate-y-0 active:scale-[0.97]"
+          className="btn-primary group"
         >
           Next test
           <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
         </button>
         <button
           onClick={onRepeatTest}
-          className="group flex items-center gap-2 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-5 py-3 text-sm font-medium text-[var(--text-color)] transition-all duration-200 hover:border-[var(--line-strong)] active:scale-[0.97]"
+          className="btn-quiet group"
         >
           <RotateCcw className="w-4 h-4 transition-transform duration-500 group-hover:-rotate-180" />
           Restart
         </button>
         <button
           onClick={handleCopy}
-          className="flex items-center gap-2 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-5 py-3 text-sm font-medium text-[var(--text-color)] transition-all duration-200 hover:border-[var(--line-strong)] active:scale-[0.97]"
+          className="btn-quiet"
         >
           <span className="relative w-4 h-4">
             <Copy className={`absolute inset-0 w-4 h-4 transition-all duration-200 ${copied ? 'opacity-0 scale-50' : 'opacity-100'}`} />
@@ -327,7 +327,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ result, onNextTest, 
         </button>
       </div>
 
-      <p className="rise mt-5 text-center font-mono text-[11px] text-[var(--sub-color)]" style={{ animationDelay: '600ms' }}>
+      <p className="rise mt-5 text-center text-sm text-[var(--sub-color)]" style={{ animationDelay: '600ms' }}>
         <span className="kbd">tab</span> or <span className="kbd">enter</span> next test
       </p>
     </div>

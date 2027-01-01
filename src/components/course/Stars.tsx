@@ -13,8 +13,8 @@ export const Stars: React.FC<{ count: number; size?: string; animate?: boolean }
         className={`${size} ${animate && n <= count ? 'star-in' : ''}`}
         style={{
           animationDelay: animate ? `${n * 160}ms` : undefined,
-          color: n <= count ? 'var(--brand)' : 'var(--line-strong)',
-          fill: n <= count ? 'var(--brand)' : 'transparent',
+          color: n <= count ? 'var(--text-color)' : 'var(--line-strong)',
+          fill: n <= count ? 'var(--star, var(--brand))' : 'transparent',
         }}
       />
     ))}

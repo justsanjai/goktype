@@ -117,7 +117,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
           <button
             onClick={handleClear}
             disabled={!total}
-            className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition-all duration-200 disabled:opacity-40 ${
+            className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200 disabled:opacity-40 ${
               confirmClear
                 ? 'bg-[var(--error-color)] text-[var(--bg-color)]'
                 : 'text-[var(--sub-color)] hover:text-[var(--error-color)]'
@@ -129,7 +129,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
           <button
             onClick={handleExport}
             disabled={!total}
-            className="flex items-center gap-1.5 rounded-xl border border-[var(--line)] px-3.5 py-2 text-xs font-medium text-[var(--text-color)] transition-all duration-200 hover:border-[var(--line-strong)] disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-xl border border-[var(--line)] px-3.5 py-2 text-sm font-medium text-[var(--text-color)] transition-all duration-200 hover:border-[var(--line-strong)] disabled:opacity-40"
           >
             <Download className="w-3.5 h-3.5" />
             Export JSON
@@ -141,10 +141,10 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
         {cards.map((c, i) => (
           <div
             key={c.label}
-            className="rise rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4"
+            className="rise rounded-2xl bg-[var(--surface)] p-4"
             style={{ animationDelay: `${i * 40}ms` }}
           >
-            <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--sub-color)]">{c.label}</div>
+            <div className="text-[13px] text-[var(--sub-color)]">{c.label}</div>
             <div
               className={`mt-1.5 font-display text-3xl font-bold tabular-nums tracking-tight ${
                 c.accent ? 'text-[var(--main-color)]' : 'text-[var(--text-color)]'
@@ -157,8 +157,8 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
       </div>
 
       {total > 1 && (
-        <div className="mt-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4">
-          <div className="mb-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--sub-color)]">
+        <div className="mt-4 rounded-2xl bg-[var(--surface)] p-4">
+          <div className="mb-2 text-[13px] text-[var(--sub-color)]">
             wpm trend · last {Math.min(30, total)}
           </div>
           <Trend results={results} />
@@ -172,7 +172,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
           </div>
         ) : (
           <div className="max-h-64 overflow-y-auto">
-            <table className="w-full text-left font-mono text-xs">
+            <table className="w-full text-left text-sm">
               <thead className="sticky top-0 bg-[var(--surface-strong)] text-[var(--sub-color)]">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">wpm</th>

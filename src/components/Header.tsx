@@ -25,13 +25,13 @@ export const NavButton: React.FC<{
     onMouseDown={(e) => e.preventDefault()}
     className={`group/nav relative grid place-items-center w-10 h-10 rounded-xl transition-all duration-200 active:scale-90 ${
       active
-        ? 'text-[var(--main-color)] bg-[var(--main-soft)]'
-        : 'text-[var(--sub-color)] hover:text-[var(--text-color)] hover:bg-[var(--surface)]'
+        ? 'text-[var(--text-color)] bg-[var(--line)]'
+        : 'text-[var(--sub-color)] hover:text-[var(--text-color)] hover:bg-[var(--line)]'
     }`}
   >
     {children}
     {/* tooltip */}
-    <span className="pointer-events-none absolute top-full mt-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--surface-strong)] px-2 py-1 text-[11px] font-medium text-[var(--text-color)] opacity-0 translate-y-1 scale-95 transition-all duration-200 group-hover/nav:opacity-100 group-hover/nav:translate-y-0 group-hover/nav:scale-100 shadow-lg z-50">
+    <span className="pointer-events-none absolute top-full mt-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[var(--text-color)] px-2.5 py-1 text-[13px] font-semibold text-[var(--bg-color)] opacity-0 translate-y-1 scale-95 transition-all duration-200 group-hover/nav:opacity-100 group-hover/nav:translate-y-0 group-hover/nav:scale-100 z-50">
       {label}
       {hint && <span className="ml-1.5 text-[var(--sub-color)]">{hint}</span>}
     </span>
@@ -45,7 +45,6 @@ export const SoundButton: React.FC = () => {
     <NavButton
       label={on ? 'Sound on' : 'Sound off'}
       pressed={on}
-      active={on}
       onClick={() => updateSettings((p) => ({ ...p, soundPack: p.soundPack === 'off' ? 'typewriter' : 'off' }))}
     >
       {on ? <Volume2 className="w-[18px] h-[18px]" /> : <VolumeX className="w-[18px] h-[18px]" />}
@@ -89,29 +88,17 @@ const PAGES = [
 export const Header: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   const pathname = usePathname();
   return (
-    <header className="chrome relative z-20 w-full max-w-6xl flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-5 pb-3 px-5 sm:px-8 select-none">
-      <Link href="/" className="group rounded-xl" aria-label="GokType home">
-        <BrandLogo size="md" />
+    <header className="chrome wrap relative z-20 flex select-none flex-wrap items-center justify-between gap-x-8 gap-y-2 py-4">
+      <Link href="/" className="rounded-xl" aria-label="Goktype home">
+        <BrandLogo short={!!children} />
       </Link>
 
-      <nav aria-label="Main" className="order-last sm:order-none flex items-center gap-1 sm:mr-auto">
-        {PAGES.map((p) => {
-          const active = pathname === p.href;
-          return (
-            <Link
-              key={p.href}
-              href={p.href}
-              aria-current={active ? 'page' : undefined}
-              className={`rounded-xl px-3.5 py-2 text-[15px] font-medium transition-colors ${
-                active
-                  ? 'text-[var(--main-color)] bg-[var(--main-soft)]'
-                  : 'text-[var(--sub-color)] hover:text-[var(--text-color)]'
-              }`}
-            >
-              {p.label}
-            </Link>
-          );
-        })}
+      <nav aria-label="Main" className="order-last -ml-3 flex w-full items-center sm:order-none sm:ml-0 sm:mr-auto sm:w-auto">
+        {PAGES.map((p) => (
+          <Link key={p.href} href={p.href} aria-current={pathname === p.href ? 'page' : undefined} className="nav-link">
+            {p.label}
+          </Link>
+        ))}
       </nav>
 
       <div className="flex items-center gap-0.5">

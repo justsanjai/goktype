@@ -7,6 +7,7 @@ import { GOOD_ACCURACY, PASS_ACCURACY, type Score } from '@/lib/course/engine';
 import { charName } from '@/lib/course/keyboard';
 import { GOAL_WPM } from '@/lib/course/practice';
 import type { LessonOutcome } from './LessonPlayer';
+import { Figures } from './Figures';
 import { Stars } from './Stars';
 
 interface LessonResultProps {
@@ -71,29 +72,25 @@ export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onR
   return (
     <section
       aria-live="polite"
-      className="view-enter flex flex-1 flex-col items-center justify-center gap-7 overflow-y-auto px-6 py-8 text-center"
+      className={`view-enter flex flex-1 flex-col items-center justify-center gap-8 overflow-y-auto px-6 py-8 text-center ${passed ? 'field' : ''}`}
     >
       {!isCheck && <Stars count={score.stars} size="w-14 h-14" animate />}
       <div>
-        <h2 className="text-3xl font-semibold tracking-tight">{isCheck ? `${score.wpm} words a minute` : HEADLINES[score.stars]}</h2>
-        <p className="mt-2 text-[var(--sub-color)]">{isCheck ? checkAdvice(outcome) : advice(score, lesson.goalWpm)}</p>
+        <h2 className="page-title">{isCheck ? `${score.wpm} words a minute` : HEADLINES[score.stars]}</h2>
+        <p className="mt-3 text-lg text-[var(--sub-color)]">{isCheck ? checkAdvice(outcome) : advice(score, lesson.goalWpm)}</p>
       </div>
 
-      <dl className="flex gap-10 sm:gap-16">
-        {[
-          ['Accuracy', `${score.accuracy}%`],
-          ['Words a minute', String(score.wpm)],
-          ['Speed goal', String(lesson.goalWpm)],
-        ].map(([label, value]) => (
-          <div key={label} className="flex flex-col-reverse">
-            <dt className="text-sm text-[var(--sub-color)]">{label}</dt>
-            <dd className="text-4xl font-semibold tracking-tight">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <Figures
+        className="justify-center"
+        items={[
+          [`${score.accuracy}%`, 'accuracy'],
+          [String(score.wpm), 'words a minute'],
+          [String(lesson.goalWpm), 'speed goal'],
+        ]}
+      />
 
       {missed.length > 0 && (
-        <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-[var(--sub-color)]">
+        <p className="flex flex-wrap items-center justify-center gap-2 text-[var(--sub-color)]">
           Keys to watch
           {missed.map(([c, s]) => (
             <span key={c} className="kbd !text-base" title={`Missed ${s.misses} of ${s.hits + s.misses}`}>

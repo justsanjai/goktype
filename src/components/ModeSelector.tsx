@@ -49,9 +49,9 @@ const Toggle: React.FC<{
     onClick={onClick}
     aria-pressed={active}
     title={label}
-    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-[10px] text-[12px] font-medium transition-all duration-200 active:scale-[0.96] ${
+    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[15px] font-semibold transition-all duration-200 active:scale-[0.96] ${
       active
-        ? 'text-[var(--main-color)] bg-[var(--main-soft)]'
+        ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
         : 'text-[var(--sub-color)] hover:text-[var(--text-color)]'
     }`}
   >
@@ -60,7 +60,7 @@ const Toggle: React.FC<{
   </button>
 );
 
-const Divider = () => <span className="w-px h-5 bg-[var(--line)] mx-1.5 shrink-0" />;
+const Divider = () => <span className="mx-1.5 hidden h-5 w-px shrink-0 bg-[var(--line-strong)] md:block" />;
 
 export const ModeSelector: React.FC<ModeSelectorProps> = ({
   mode,
@@ -80,10 +80,10 @@ export const ModeSelector: React.FC<ModeSelectorProps> = ({
   const canModify = mode === 'time' || mode === 'words' || mode === 'zen';
 
   return (
-    <div className="chrome flex flex-wrap items-center justify-center gap-y-1 p-1.5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] backdrop-blur-xl font-mono select-none shadow-[0_10px_40px_-20px_rgba(0,0,0,0.6)]">
+    <div className="chrome flex flex-wrap items-center justify-center gap-y-1 p-1.5 rounded-2xl bg-[var(--surface)] select-none">
       <div
         className={`flex items-center overflow-hidden transition-all duration-300 ease-[var(--ease-out)] ${
-          canModify ? 'max-w-[260px] opacity-100' : 'max-w-0 opacity-0'
+          canModify ? 'max-w-[20rem] opacity-100' : 'max-w-0 opacity-0'
         }`}
       >
         <Toggle active={punctuation} onClick={onTogglePunctuation} label="punctuation">
@@ -99,7 +99,7 @@ export const ModeSelector: React.FC<ModeSelectorProps> = ({
 
       <div
         className={`flex items-center overflow-hidden transition-all duration-300 ease-[var(--ease-out)] ${
-          showSub ? 'max-w-[320px] opacity-100' : 'max-w-0 opacity-0'
+          showSub ? 'max-w-[24rem] opacity-100' : 'max-w-0 opacity-0'
         }`}
       >
         <Divider />

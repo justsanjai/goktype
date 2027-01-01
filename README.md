@@ -4,7 +4,7 @@ A free touch typing course for developers. Start with two keys, follow the hands
 
 **[Try it at typing.gokgok.in](https://typing.gokgok.in)**: no account needed, and your progress stays in your browser.
 
-[![A goktype lesson on curly braces, with both little fingers reaching for Shift and the bracket key](docs/screenshot.png)](https://typing.gokgok.in)
+[![The goktype home page: a yellow field with a keyboard and two hands typing a line of code](docs/screenshot.png)](https://typing.gokgok.in)
 
 ## The course
 

@@ -1,20 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  X,
-  User,
-  Crown,
-  Terminal,
-  Feather,
-  Sparkles,
-  Ghost,
-  Zap,
-  Keyboard,
-  Award,
-  Check,
-} from 'lucide-react';
+import { Crown, Terminal, Feather, Sparkles, Ghost, Zap, Keyboard, Award } from 'lucide-react';
 import { UserProfile } from '@/types';
+import { Modal } from './ui/Modal';
 
 interface EditProfileModalProps {
   isOpen: boolean;
@@ -49,8 +38,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     setFormData(profile);
   }
 
-  if (!isOpen) return null;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSaveProfile(formData);
@@ -58,27 +45,27 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md modal-backdrop flex items-center justify-center p-4 select-none">
-      <div role="dialog" aria-modal="true" aria-label="Edit profile" className="modal-panel relative w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[var(--bg-color)] border border-[var(--line-strong)] rounded-3xl p-6 shadow-2xl flex flex-col gap-6 text-[var(--text-color)] font-mono">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--line)] pb-4">
-          <div className="flex items-center gap-2">
-            <User className="w-5 h-5 text-[var(--main-color)]" />
-            <h2 className="text-lg font-bold tracking-tight">Edit Profile</h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl hover:bg-[var(--sub-alt-color)] text-[var(--sub-color)] hover:text-[var(--text-color)] transition-colors"
-          >
-            <X className="w-5 h-5" />
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Edit profile"
+      subtitle="Only you see this. It stays in your browser."
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="btn-quiet ml-auto">
+            Cancel
           </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          <button type="submit" form="profile-form" className="btn-primary">
+            Save profile
+          </button>
+        </>
+      }
+    >
+        <form id="profile-form" onSubmit={handleSubmit} className="flex flex-col gap-5">
           {/* Avatar Selector */}
           <div>
-            <label className="block text-xs uppercase tracking-wider text-[var(--sub-color)] font-semibold mb-2">
-              Choose Avatar
+            <label className="block text-sm text-[var(--sub-color)] font-semibold mb-2">
+              Picture
             </label>
             <div className="grid grid-cols-4 gap-2">
               {AVATAR_ICONS.map((item) => {
@@ -96,12 +83,12 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                     }
                     className={`flex flex-col items-center justify-center py-3 rounded-2xl border transition-all ${
                       isSelected
-                        ? 'bg-[var(--main-color)] text-[var(--bg-color)] border-transparent font-bold shadow-md'
+                        ? 'bg-[var(--text-color)] text-[var(--bg-color)] border-transparent font-bold'
                         : 'bg-[var(--sub-alt-color)] text-[var(--sub-color)] hover:text-[var(--text-color)] border-[var(--line)] hover:border-[var(--main-color)]/40'
                     }`}
                   >
                     <IconComponent className="w-5 h-5 mb-1" />
-                    <span className="text-[10px]">{item.label}</span>
+                    <span className="text-[13px]">{item.label}</span>
                   </button>
                 );
               })}
@@ -110,7 +97,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
           {/* Username */}
           <div>
-            <label className="block text-xs uppercase tracking-wider text-[var(--sub-color)] font-semibold mb-1.5">
+            <label className="block text-sm text-[var(--sub-color)] font-semibold mb-1.5">
               Username
             </label>
             <input
@@ -120,14 +107,14 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               value={formData.username}
               onChange={(e) => setFormData((prev) => ({ ...prev, username: e.target.value }))}
               placeholder="e.g. Typist"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--line)] text-sm text-[var(--text-color)] placeholder-[var(--sub-color)]/50 focus:outline-none focus:border-[var(--main-color)] transition-colors"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface)] text-sm text-[var(--text-color)] placeholder-[var(--sub-color)]/50 focus:outline-none focus:border-[var(--main-color)] transition-colors"
             />
           </div>
 
           {/* Bio */}
           <div>
-            <label className="block text-xs uppercase tracking-wider text-[var(--sub-color)] font-semibold mb-1.5">
-              Bio / Tagline
+            <label className="block text-sm text-[var(--sub-color)] font-semibold mb-1.5">
+              About you
             </label>
             <input
               type="text"
@@ -135,14 +122,14 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               value={formData.bio}
               onChange={(e) => setFormData((prev) => ({ ...prev, bio: e.target.value }))}
               placeholder="Short bio about your typing journey"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--line)] text-sm text-[var(--text-color)] placeholder-[var(--sub-color)]/50 focus:outline-none focus:border-[var(--main-color)] transition-colors"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface)] text-sm text-[var(--text-color)] placeholder-[var(--sub-color)]/50 focus:outline-none focus:border-[var(--main-color)] transition-colors"
             />
           </div>
 
           {/* Keyboard / Gear */}
           <div>
-            <label className="block text-xs uppercase tracking-wider text-[var(--sub-color)] font-semibold mb-1.5">
-              Keyboard Setup
+            <label className="block text-sm text-[var(--sub-color)] font-semibold mb-1.5">
+              Your keyboard
             </label>
             <input
               type="text"
@@ -150,20 +137,20 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               value={formData.keyboard}
               onChange={(e) => setFormData((prev) => ({ ...prev, keyboard: e.target.value }))}
               placeholder="e.g. Vintage Typewriter · Cherry MX Blue"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--line)] text-sm text-[var(--text-color)] placeholder-[var(--sub-color)]/50 focus:outline-none focus:border-[var(--main-color)] transition-colors"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface)] text-sm text-[var(--text-color)] placeholder-[var(--sub-color)]/50 focus:outline-none focus:border-[var(--main-color)] transition-colors"
             />
           </div>
 
           {/* Layout & Goals Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[var(--sub-color)] font-semibold mb-1.5">
+              <label className="block text-sm text-[var(--sub-color)] font-semibold mb-1.5">
                 Layout
               </label>
               <select
                 value={formData.layout}
                 onChange={(e) => setFormData((prev) => ({ ...prev, layout: e.target.value }))}
-                className="w-full px-3 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--line)] text-xs text-[var(--text-color)] focus:outline-none focus:border-[var(--main-color)] transition-colors"
+                className="w-full px-3 py-2.5 rounded-xl bg-[var(--surface)] text-sm text-[var(--text-color)] focus:outline-none focus:border-[var(--main-color)] transition-colors"
               >
                 <option value="QWERTY">QWERTY</option>
                 <option value="Dvorak">Dvorak</option>
@@ -174,8 +161,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[var(--sub-color)] font-semibold mb-1.5">
-                Target WPM
+              <label className="block text-sm text-[var(--sub-color)] font-semibold mb-1.5">
+                Speed goal
               </label>
               <input
                 type="number"
@@ -188,13 +175,13 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                     targetWpm: Math.max(1, parseInt(e.target.value) || 100),
                   }))
                 }
-                className="w-full px-3.5 py-2 rounded-xl bg-[var(--surface)] border border-[var(--line)] text-xs text-[var(--text-color)] focus:outline-none focus:border-[var(--main-color)] transition-colors"
+                className="w-full px-3.5 py-2 rounded-xl bg-[var(--surface)] text-sm text-[var(--text-color)] focus:outline-none focus:border-[var(--main-color)] transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[var(--sub-color)] font-semibold mb-1.5">
-                Target Acc %
+              <label className="block text-sm text-[var(--sub-color)] font-semibold mb-1.5">
+                Accuracy goal, %
               </label>
               <input
                 type="number"
@@ -207,30 +194,11 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                     targetAccuracy: Math.min(100, Math.max(1, parseInt(e.target.value) || 98)),
                   }))
                 }
-                className="w-full px-3.5 py-2 rounded-xl bg-[var(--surface)] border border-[var(--line)] text-xs text-[var(--text-color)] focus:outline-none focus:border-[var(--main-color)] transition-colors"
+                className="w-full px-3.5 py-2 rounded-xl bg-[var(--surface)] text-sm text-[var(--text-color)] focus:outline-none focus:border-[var(--main-color)] transition-colors"
               />
             </div>
           </div>
-
-          {/* Footer Actions */}
-          <div className="border-t border-[var(--line)] pt-4 flex items-center justify-end gap-2 mt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-xs font-semibold text-[var(--sub-color)] hover:text-[var(--text-color)] hover:bg-[var(--sub-alt-color)] transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-6 py-2.5 rounded-xl bg-[var(--main-color)] text-[var(--bg-color)] font-bold text-xs uppercase tracking-wider shadow-lg hover:opacity-90 transition-opacity flex items-center gap-1.5"
-            >
-              <Check className="w-3.5 h-3.5" />
-              Save Profile
-            </button>
-          </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 };
