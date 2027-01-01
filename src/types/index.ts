@@ -100,6 +100,8 @@ export interface TestResult {
   isPb?: boolean;
 }
 
+export type SkinTone = 'light' | 'medium' | 'tan' | 'deep';
+
 export interface UserSettings {
   theme: ThemeId;
   soundPack: SoundPack;
@@ -108,6 +110,7 @@ export interface UserSettings {
   /** Guides on the lesson screen. */
   lessonHands: boolean;
   lessonKeyboard: boolean;
+  skinTone: SkinTone;
   /** Keyboard and hands below the typing test. */
   testGuide: boolean;
   punctuation: boolean;

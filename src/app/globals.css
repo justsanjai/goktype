@@ -434,7 +434,6 @@ input[type='range']::-moz-range-thumb {
 
 /* ── Lesson keyboard and hands ── */
 .kb {
-  --hand: color-mix(in oklab, var(--text-color) 42%, var(--bg-color));
   display: block;
   overflow: hidden;
 }
@@ -496,33 +495,14 @@ input[type='range']::-moz-range-thumb {
   to { opacity: 0; }
 }
 
-/* Fills share one translucent layer, so overlapping fingers do not darken. */
-.hand-fill {
-  --skin: color-mix(in oklab, var(--text-color) 7%, var(--bg-color));
-  fill: var(--skin);
-  stroke: var(--skin);
-  stroke-width: 1.5;
-  opacity: 0.62;
+/* Hidden until the first frame is drawn. The wrists fade out at the bottom. */
+.hands {
+  opacity: 0;
+  mask-image: linear-gradient(to bottom, #000 80%, transparent 100%);
+  transition: opacity 0.25s ease-out;
 }
 
-.hand-fill [data-active] {
-  --skin: color-mix(in oklab, var(--main-color) 55%, var(--bg-color));
-  fill: var(--skin);
-  stroke: var(--skin);
-}
-
-.hand-line {
-  fill: none;
-  stroke: var(--hand);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.hand-line[data-active] {
-  stroke: var(--main-color);
-  stroke-width: 5;
-}
+.hands[data-ready] { opacity: 1; }
 
 /* ── Lesson text ── */
 .tile {

@@ -2,8 +2,9 @@
 
 import React from 'react';
 import { Check, Hand, Palette, Sliders, TextCursor, Volume2 } from 'lucide-react';
-import { CaretStyle, SoundPack, UserSettings } from '@/types';
+import { CaretStyle, SkinTone, SoundPack, UserSettings } from '@/types';
 import { THEMES } from '@/lib/constants/themes';
+import { SKIN_TONES } from '@/lib/hands/tones';
 import { soundPlayer } from '@/lib/sound/soundPlayer';
 import { Modal } from './ui/Modal';
 
@@ -131,6 +132,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, s
               />
             </label>
           ))}
+          <div className="flex items-center justify-between gap-4 px-1 py-2 text-sm">
+            <span id="skin-tone">Hand skin tone</span>
+            <div role="group" aria-labelledby="skin-tone" className="flex gap-2">
+              {(Object.keys(SKIN_TONES) as SkinTone[]).map((tone) => (
+                <button
+                  key={tone}
+                  aria-label={tone}
+                  aria-pressed={settings.skinTone === tone}
+                  onClick={() => onUpdateSettings((prev) => ({ ...prev, skinTone: tone }))}
+                  className={`h-8 w-8 rounded-full border-2 ${
+                    settings.skinTone === tone ? 'border-[var(--main-color)]' : 'border-transparent'
+                  }`}
+                  style={{ background: SKIN_TONES[tone], boxShadow: 'inset 0 0 0 2px var(--bg-color)' }}
+                />
+              ))}
+            </div>
+          </div>
         </div>
       </Section>
 
