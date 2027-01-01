@@ -42,7 +42,7 @@ export const SEOContent: React.FC = () => {
               <a href="https://typing.gokgok.in" className="text-[var(--main-color)] underline">
                 typing.gokgok.in
               </a>
-              ), an open-source, client-side typing tutor inspired by Monkeytype and EdClub. Designed
+              ), an open-source, client-side typing tutor inspired by Monkeytype. Designed
               for programmers, writers, students, and competitive typists, GokType helps you reach 100+
               WPM through tactile audio feedback and real-time finger position guidance.
             </p>
@@ -56,7 +56,7 @@ export const SEOContent: React.FC = () => {
                 Minimalist Distraction-Free Flow
               </h2>
               <p className="text-[11px]">
-                Focus purely on your rhythm and muscle memory. GokType features a sleek black and white
+                Focus purely on your rhythm and muscle memory. GokType features a minimal
                 interface with smooth caret transitions, instantaneous live WPM pacing, and automatic 
                 line scrolling designed for maximum concentration.
               </p>

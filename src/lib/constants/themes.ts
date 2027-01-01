@@ -2,12 +2,25 @@ import { Theme, ThemeId } from '@/types';
 
 export const THEMES: Theme[] = [
   {
+    id: 'daylight',
+    name: 'Daylight',
+    scheme: 'light',
+    bg: '#f3f4f7',
+    mainColor: '#2457e6',
+    caretColor: '#2457e6',
+    subColor: '#626a79',
+    subAltColor: '#ffffff',
+    textColor: '#1b1f2a',
+    errorColor: '#d3263c',
+    errorExtraColor: '#9c1c2d',
+  },
+  {
     id: 'gok',
     name: 'GokType Signature',
     bg: '#0b0c10',
     mainColor: '#ffb020',
     caretColor: '#ffb020',
-    subColor: '#5d6474',
+    subColor: '#7d8596',
     subAltColor: '#14161c',
     textColor: '#eceef2',
     errorColor: '#ff5d6c',
@@ -204,6 +217,7 @@ export const applyThemeToDom = (theme: Theme) => {
   for (const [key, cssVar] of THEME_VARS) {
     root.style.setProperty(cssVar, theme[key] as string);
   }
+  root.style.colorScheme = theme.scheme ?? 'dark';
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', theme.bg);
 };
@@ -216,6 +230,7 @@ export const getThemeBootScript = (storageKey: string): string => {
   const map: Record<string, Record<string, string>> = {};
   for (const t of THEMES) {
     map[t.id] = Object.fromEntries(THEME_VARS.map(([k, v]) => [v, t[k] as string]));
+    map[t.id]['color-scheme'] = t.scheme ?? 'dark';
   }
   return `(function(){try{var m=${JSON.stringify(map)};var s=JSON.parse(localStorage.getItem(${JSON.stringify(
     storageKey

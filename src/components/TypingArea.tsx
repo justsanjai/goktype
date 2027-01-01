@@ -13,6 +13,8 @@ import {
   WordOption,
 } from '@/types';
 import { getRandomQuote, getRandomWords } from '@/lib/constants/words';
+import { ALL_CHARS } from '@/lib/course/curriculum';
+import { KeyboardHands } from './course/KeyboardHands';
 import { soundPlayer } from '@/lib/sound/soundPlayer';
 
 interface TypingAreaProps {
@@ -25,6 +27,8 @@ interface TypingAreaProps {
   soundPack: SoundPack;
   soundVolume: number;
   caretStyle: CaretStyle;
+  /** Show the keyboard and hands under the words. */
+  showGuide?: boolean;
   onFinishTest: (result: TestResult) => void;
   onTypingStateChange?: (isTyping: boolean) => void;
 }
@@ -100,6 +104,7 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
   soundPack,
   soundVolume,
   caretStyle,
+  showGuide = false,
   onFinishTest,
   onTypingStateChange,
 }) => {
@@ -655,6 +660,14 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
           </div>
         </div>
       </div>
+
+      {showGuide && words[wordIdx] && (
+        <KeyboardHands
+          target={words[wordIdx].letters[letterIdx]?.char ?? ' '}
+          known={ALL_CHARS}
+          className="mt-8 w-full max-w-2xl"
+        />
+      )}
 
       {/* Restart */}
       <div className="chrome chrome-down mt-10 flex flex-col items-center gap-3">
