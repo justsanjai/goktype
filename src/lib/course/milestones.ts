@@ -1,6 +1,7 @@
-import { COURSE, STAGES } from './curriculum.ts';
+import { COURSE, LESSONS, STAGES, TOPIC_STAGES } from './curriculum.ts';
 import { dayKey, starsFor, type CourseProgress } from './progress.ts';
 import { SHORTCUT_SETS, shortcutKey } from './shortcuts.ts';
+import { LANGUAGES } from './snippets.ts';
 
 export interface Milestone {
   id: string;
@@ -34,6 +35,7 @@ const passedWith = (p: CourseProgress, prefix: string) => Object.entries(p.lesso
 const bestCheck = (p: CourseProgress) => Math.max(0, ...p.checks.filter((c) => c.accuracy >= 90).map((c) => c.wpm));
 const courseStars = (p: CourseProgress) => COURSE.reduce((n, l) => n + starsFor(p, l.id), 0);
 const streakOf = (p: CourseProgress) => longestStreak(p.days);
+const topicsDone = (p: CourseProgress) => TOPIC_STAGES.filter((s) => s.lessons.every((l) => starsFor(p, l.id) > 0)).length;
 const hours = (p: CourseProgress) => Math.floor(Object.values(p.days).reduce((a, b) => a + b, 0) / 3600);
 
 export const MILESTONES: Milestone[] = [
@@ -58,6 +60,16 @@ export const MILESTONES: Milestone[] = [
     reached: (p) => SHORTCUT_SETS.filter((s) => starsFor(p, shortcutKey(s.id)) > 0).length,
   },
   { id: 'rain', title: 'Dry feet', text: 'Clear 40 words in Word rain', goal: 40, reached: (p) => p.games.rain ?? 0 },
+  { id: 'topic', title: 'One whole topic', text: 'Pass every lesson in any topic', goal: 1, reached: topicsDone },
+  { id: 'topics', title: 'Five topics', text: 'Pass every lesson in five of them', goal: 5, reached: topicsDone },
+  { id: 'perfect', title: 'Not one slip', text: 'Finish ten lessons with 100% accuracy', goal: 10, reached: (p) => LESSONS.filter((l) => p.lessons[l.id]?.bestAccuracy === 100).length },
+  {
+    id: 'languages',
+    title: 'Five languages',
+    text: 'Pass a piece in each, in the code library',
+    goal: 5,
+    reached: (p) => LANGUAGES.filter((l) => passedWith(p, `code/${l.id}/`) > 0).length,
+  },
   { id: 'hours', title: 'Ten hours', text: 'Of practice in total', goal: 10, reached: hours },
 ];
 

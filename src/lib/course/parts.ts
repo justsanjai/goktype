@@ -167,6 +167,16 @@ function trickyPieces(body: string, count: number): string[] {
     .slice(0, count);
 }
 
+/** One line from each of eight lessons, or one sentence when the topic is mostly prose. */
+function topicCheck(texts: string[], rnd: Random): string {
+  const isCode = texts.filter((t) => t.includes('\n')).length > texts.length / 2;
+  const line = (body: string) => {
+    const lines = body.split(body.includes('\n') ? '\n' : /(?<=[.?!]) /).map((l) => l.trim());
+    return sample(lines.filter((l) => l.length >= 8 && l.length <= 58), 1, rnd);
+  };
+  return sample(texts.filter((t) => isCode || !t.includes('\n')), 8, rnd).flatMap(line).join(isCode ? '\n' : ' ');
+}
+
 /** A lesson as short steps, from single keys to real use. `attempt` changes generated text on a repeat. */
 export function lessonParts(lesson: Lesson, attempt = 0): Part[] {
   if (lesson.parts) return lesson.parts;
@@ -177,7 +187,9 @@ export function lessonParts(lesson: Lesson, attempt = 0): Part[] {
 
   if (kind === 'check') {
     if (text) return [{ title: 'Check', text }];
-    const stageKeys = STAGES.find((s) => s.id === lesson.stageId)?.lessons.flatMap((l) => l.keys) ?? [];
+    const stage = STAGES.find((s) => s.id === lesson.stageId);
+    if (stage?.topic) return [{ title: 'Check', text: topicCheck(stage.lessons.flatMap((l) => l.text ?? []), rnd) }];
+    const stageKeys = stage?.lessons.flatMap((l) => l.keys) ?? [];
     return [{ title: 'Check', text: sample(wordsFor(stageKeys, known), 30, rnd).join(' ') }];
   }
 

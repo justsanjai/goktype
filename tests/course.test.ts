@@ -401,3 +401,13 @@ test('the finger guide explains every key, and known keys can be left blank', ()
   const stat = (hits: number, misses: number) => ({ hits, misses, ms: 0, timed: 0 });
   assert.deepEqual([...mastered(progress({ keys: { a: stat(60, 2), b: stat(60, 9), c: stat(12, 0) } }))], ['a']);
 });
+
+test('every topic ends with a check that changes each time', () => {
+  for (const stage of TOPIC_STAGES) {
+    const last = stage.lessons.at(-1)!;
+    assert.equal(last.kind, 'check');
+    const texts = [0, 1, 2].map((attempt) => lessonParts(last, attempt)[0].text);
+    assert.equal(new Set(texts).size, 3, stage.id);
+    for (const text of texts) assert.ok(text.length >= 120 && text.length <= 480, `${stage.id}: ${text.length}`);
+  }
+});
