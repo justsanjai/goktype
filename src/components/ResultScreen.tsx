@@ -2,13 +2,13 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { RotateCcw, ArrowRight, Copy, Check, Trophy } from 'lucide-react';
+import { Check, Share, Trophy } from 'lucide-react';
 import { TestResult } from '@/types';
+import { Figures } from './course/Figures';
 
 interface ResultScreenProps {
   result: TestResult;
   onNextTest: () => void;
-  onRepeatTest: () => void;
 }
 
 /** Eased count-up for headline numbers. */
@@ -28,29 +28,6 @@ function useCountUp(target: number, duration = 900, delay = 0) {
   }, [target, duration, delay]);
   return value;
 }
-
-const Stat: React.FC<{
-  label: string;
-  value: number;
-  suffix?: string;
-  hero?: boolean;
-  delay: number;
-}> = ({ label, value, suffix = '', hero = false, delay }) => {
-  const v = useCountUp(value, hero ? 1100 : 900, delay);
-  return (
-    <div className="rise flex flex-col" style={{ animationDelay: `${delay}ms` }}>
-      <span className="mb-2 text-[15px] font-semibold text-[var(--sub-color)]">{label}</span>
-      <span
-        className={`font-display font-bold tabular-nums leading-none tracking-[-0.04em] ${
-          hero ? 'text-7xl sm:text-8xl' : 'text-4xl sm:text-5xl text-[var(--text-color)]'
-        }`}
-      >
-        {v}
-        <span className={hero ? 'text-3xl sm:text-4xl ml-1 opacity-60' : 'text-2xl ml-0.5 opacity-50'}>{suffix}</span>
-      </span>
-    </div>
-  );
-};
 
 const Chart: React.FC<{ result: TestResult }> = ({ result }) => {
   const timeline = useMemo(() => result.timeline || [], [result.timeline]);
@@ -112,13 +89,13 @@ const Chart: React.FC<{ result: TestResult }> = ({ result }) => {
     <div className="relative">
       <div className="flex items-center gap-5 text-sm text-[var(--sub-color)] mb-3">
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-[3px] rounded-full bg-[var(--main-color)]" /> wpm
+          <span className="h-[3px] w-3 rounded-full bg-[var(--main-color)]" /> Speed
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-[3px] rounded-full bg-[var(--sub-color)]" /> raw
+          <span className="h-[3px] w-3 rounded-full bg-[var(--sub-color)]" /> With mistakes
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-[var(--error-color)]" /> errors
+          <span className="h-2 w-2 rounded-full bg-[var(--error-color)]" /> Mistakes
         </span>
       </div>
 
@@ -130,7 +107,7 @@ const Chart: React.FC<{ result: TestResult }> = ({ result }) => {
       >
         <defs>
           <linearGradient id="area-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: 'var(--main-color)', stopOpacity: 0.28 }} />
+            <stop offset="0" style={{ stopColor: 'var(--main-color)', stopOpacity: 0.12 }} />
             <stop offset="1" style={{ stopColor: 'var(--main-color)', stopOpacity: 0 }} />
           </linearGradient>
         </defs>
@@ -139,8 +116,8 @@ const Chart: React.FC<{ result: TestResult }> = ({ result }) => {
           const y = padY + f * (H - padY * 2);
           return (
             <g key={f}>
-              <line x1={padX} x2={W - padX} y1={y} y2={y} style={{ stroke: 'var(--line)' }} strokeDasharray={f === 1 ? undefined : '3 6'} />
-              <text x={padX - 10} y={y + 3} textAnchor="end" className="font-mono" style={{ fill: 'var(--sub-color)', fontSize: 10 }}>
+              <line x1={padX} x2={W - padX} y1={y} y2={y} style={{ stroke: 'var(--line)' }} />
+              <text x={padX - 10} y={y + 3} textAnchor="end" style={{ fill: 'var(--sub-color)', fontSize: 12 }}>
                 {Math.round(niceMax * (1 - f))}
               </text>
             </g>
@@ -161,10 +138,10 @@ const Chart: React.FC<{ result: TestResult }> = ({ result }) => {
           ref={wpmRef}
           d={wpmPath}
           fill="none"
-          strokeWidth="3"
+          strokeWidth="2"
           strokeLinecap="round"
           className="draw-path"
-          style={{ stroke: 'var(--main-color)', filter: 'drop-shadow(0 4px 10px var(--glow))' }}
+          style={{ stroke: 'var(--main-color)' }}
         />
 
         {timeline.map((pt, i) =>
@@ -190,43 +167,35 @@ const Chart: React.FC<{ result: TestResult }> = ({ result }) => {
 
       {hp && hover !== null && (
         <div
-          className="pointer-events-none absolute top-8 -translate-x-1/2 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] px-3 py-2 font-mono text-[11px] shadow-xl transition-[left] duration-100"
+          className="pointer-events-none absolute top-6 -translate-x-1/2 whitespace-nowrap rounded-xl bg-[var(--text-color)] px-3 py-2 text-sm text-[var(--bg-color)]"
           style={{ left: `${(toX(hover) / W) * 100}%` }}
         >
-          <div className="text-[var(--sub-color)] mb-1">second {hp.second}</div>
-          <div className="flex gap-3 tabular-nums">
-            <span className="text-[var(--main-color)] font-semibold">{hp.wpm} wpm</span>
-            <span className="text-[var(--text-color)]/70">{hp.raw} raw</span>
-            {hp.errors > 0 && <span className="text-[var(--error-color)]">{hp.errors} err</span>}
-          </div>
+          <strong className="font-semibold">{hp.wpm} wpm</strong>, {hp.raw} with mistakes
+          <span className="block opacity-70">
+            Second {hp.second}
+            {hp.errors > 0 && `, ${hp.errors} wrong`}
+          </span>
         </div>
       )}
     </div>
   );
 };
 
-export const ResultScreen: React.FC<ResultScreenProps> = ({ result, onNextTest, onRepeatTest }) => {
+export const ResultScreen: React.FC<ResultScreenProps> = ({ result, onNextTest }) => {
   const [copied, setCopied] = useState(false);
+  const wpm = useCountUp(result.wpm);
 
   useEffect(() => {
     if (!result.isPb) return;
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--main-color').trim() || '#ffb020';
-    const colors = ['#ffd21e', '#1f4bff', accent];
-    const end = Date.now() + 1600;
-    let raf = 0;
-    const frame = () => {
-      confetti({ particleCount: 3, angle: 60, spread: 60, origin: { x: 0, y: 0.75 }, colors, disableForReducedMotion: true });
-      confetti({ particleCount: 3, angle: 120, spread: 60, origin: { x: 1, y: 0.75 }, colors, disableForReducedMotion: true });
-      if (Date.now() < end) raf = requestAnimationFrame(frame);
-    };
-    frame();
-    return () => cancelAnimationFrame(raf);
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--main-color').trim();
+    confetti({ particleCount: 110, spread: 80, origin: { y: 0.4 }, colors: ['#ffd21e', accent], disableForReducedMotion: true });
   }, [result.isPb]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector('[role="dialog"]')) return;
-      if (e.key === 'Tab' || e.key === 'Enter') {
+      const onControl = document.activeElement?.closest('a, button');
+      if (e.key === 'Tab' || (e.key === 'Enter' && !onControl)) {
         e.preventDefault();
         onNextTest();
       }
@@ -235,8 +204,8 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ result, onNextTest, 
     return () => window.removeEventListener('keydown', onKey);
   }, [onNextTest]);
 
-  const handleCopy = async () => {
-    const text = `goktype · ${result.mode} ${result.modeConfig}\n${result.wpm} wpm · ${result.accuracy}% acc · ${result.rawWpm} raw\nhttps://typing.gokgok.in`;
+  const copy = async () => {
+    const text = `I typed ${result.wpm} words a minute with ${result.accuracy}% accuracy on goktype.\nhttps://typing.gokgok.in`;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -247,88 +216,45 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({ result, onNextTest, 
   };
 
   const c = result.characters;
-  const timeline = result.timeline || [];
-
+  const wrong = c.incorrect + c.extra + c.missed;
   return (
-    <div className="view-enter w-full max-w-4xl flex flex-col select-none py-6">
+    <div className="view-enter w-full max-w-3xl select-none text-center">
       {result.isPb && (
-        <div className="rise self-start mb-6 inline-flex items-center gap-2 rounded-lg bg-[var(--brand)] px-3.5 py-1.5 text-[15px] font-bold text-[var(--brand-ink)]">
-          <Trophy className="w-4 h-4" />
+        <p className="mb-6 inline-flex items-center gap-2 rounded-full bg-[var(--done)] px-4 py-2 font-medium">
+          <Trophy className="h-[18px] w-[18px]" aria-hidden="true" />
           New personal best
+        </p>
+      )}
+      <p className="figure text-[clamp(5rem,16vw,8rem)]">{wpm}</p>
+      <p className="lead mt-2">words a minute</p>
+
+      <Figures
+        className="mt-10 justify-center"
+        items={[
+          [`${result.accuracy}%`, 'accuracy'],
+          [String(result.rawWpm), 'with mistakes'],
+          [`${result.consistency}%`, 'steadiness'],
+          [String(wrong), wrong === 1 ? 'wrong key' : 'wrong keys'],
+        ]}
+      />
+
+      {result.timeline.length > 1 && (
+        <div className="card mt-10 p-5 text-left sm:p-7">
+          <Chart result={result} />
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-10 md:gap-14 items-start">
-        <div className="flex md:flex-col gap-10 md:gap-8">
-          <Stat label="wpm" value={result.wpm} hero delay={60} />
-          <Stat label="accuracy" value={result.accuracy} suffix="%" hero delay={140} />
-        </div>
-
-        <div className="rise min-w-0 rounded-2xl bg-[var(--surface)] p-5 sm:p-6" style={{ animationDelay: '200ms' }}>
-          {timeline.length > 1 ? (
-            <Chart result={result} />
-          ) : (
-            <div className="h-40 grid place-items-center text-sm text-[var(--sub-color)]">Test was too short to chart.</div>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-6">
-        <Stat label="raw" value={result.rawWpm} delay={260} />
-        <Stat label="consistency" value={result.consistency} suffix="%" delay={320} />
-        <div className="rise flex flex-col" style={{ animationDelay: '380ms' }}>
-          <span className="mb-2 text-[15px] font-semibold text-[var(--sub-color)]">characters</span>
-          <span className="font-display text-2xl sm:text-3xl font-bold tabular-nums tracking-tight" title="correct / incorrect / extra / missed">
-            <span className="text-[var(--text-color)]">{c.correct}</span>
-            <span className="text-[var(--sub-color)]">/</span>
-            <span className="text-[var(--error-color)]">{c.incorrect}</span>
-            <span className="text-[var(--sub-color)]">/</span>
-            <span className="text-[var(--error-extra-color)]">{c.extra}</span>
-            <span className="text-[var(--sub-color)]">/</span>
-            <span className="text-[var(--sub-color)]">{c.missed}</span>
-          </span>
-        </div>
-        <div className="rise flex flex-col" style={{ animationDelay: '440ms' }}>
-          <span className="mb-2 text-[15px] font-semibold text-[var(--sub-color)]">test</span>
-          <span className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-color)]">
-            {result.mode} <span className="text-[var(--main-color)]">{result.modeConfig}</span>
-          </span>
-          <span className="text-sm text-[var(--sub-color)] mt-1">
-            {result.duration}s{result.punctuation ? ' · punctuation' : ''}
-            {result.numbers ? ' · numbers' : ''}
-          </span>
-        </div>
-      </div>
-
-      <div className="rise mt-12 flex flex-wrap items-center justify-center gap-2.5" style={{ animationDelay: '520ms' }}>
-        <button
-          onClick={onNextTest}
-          className="btn-primary group"
-        >
+      <div className="mt-9 flex flex-wrap justify-center gap-3">
+        <button onClick={onNextTest} className="btn-primary btn-lg">
           Next test
-          <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
         </button>
-        <button
-          onClick={onRepeatTest}
-          className="btn-quiet group"
-        >
-          <RotateCcw className="w-4 h-4 transition-transform duration-500 group-hover:-rotate-180" />
-          Restart
-        </button>
-        <button
-          onClick={handleCopy}
-          className="btn-quiet"
-        >
-          <span className="relative w-4 h-4">
-            <Copy className={`absolute inset-0 w-4 h-4 transition-all duration-200 ${copied ? 'opacity-0 scale-50' : 'opacity-100'}`} />
-            <Check className={`absolute inset-0 w-4 h-4 text-[var(--main-color)] transition-all duration-200 ${copied ? 'opacity-100 scale-100' : 'opacity-0 scale-50'}`} />
-          </span>
-          {copied ? 'Copied' : 'Share'}
+        <button onClick={copy} className="btn-quiet btn-lg">
+          {copied ? <Check className="h-5 w-5" aria-hidden="true" /> : <Share className="h-5 w-5" aria-hidden="true" />}
+          {copied ? 'Copied' : 'Copy result'}
         </button>
       </div>
-
-      <p className="rise mt-5 text-center text-sm text-[var(--sub-color)]" style={{ animationDelay: '600ms' }}>
-        <span className="kbd">tab</span> or <span className="kbd">enter</span> next test
+      <p className="mt-5 text-sm text-[var(--sub-color)]">
+        Or press <span className="kbd">Tab</span>
       </p>
     </div>
   );

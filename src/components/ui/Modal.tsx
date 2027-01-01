@@ -7,41 +7,29 @@ import { X } from 'lucide-react';
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Read out for the dialog, and shown at the top unless `bare`. */
   title: string;
-  subtitle?: string;
-  icon?: React.ReactNode;
-  size?: 'md' | 'lg';
+  /** No heading or padding: the contents bring their own. */
+  bare?: boolean;
+  /** Near the top of the screen, for a box whose height changes as you type. */
+  top?: boolean;
+  className?: string;
   children: React.ReactNode;
-  footer?: React.ReactNode;
 }
 
 const EXIT_MS = 180;
 
-/**
- * Shared animated dialog: fades/scales in, animates out before unmounting,
- * closes on Escape or backdrop click, locks page scroll and restores focus.
- */
-export const Modal: React.FC<ModalProps> = ({
-  isOpen,
-  onClose,
-  title,
-  subtitle,
-  icon,
-  size = 'md',
-  children,
-  footer,
-}) => {
+/** A dialog. Closes on Escape or a click outside, holds the page still, and gives focus back when it closes. */
+export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, bare = false, top = false, className = 'sm:max-w-xl', children }) => {
   const [mounted, setMounted] = useState(isOpen);
   const [closing, setClosing] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
-  const restoreFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  // Mount immediately on open; delay unmount on close so the exit animation plays.
-  // This is the "adjust state while rendering" pattern rather than an effect.
+  // Appears at once, but stays until the closing animation has played.
   const [prevOpen, setPrevOpen] = useState(isOpen);
   if (prevOpen !== isOpen) {
     setPrevOpen(isOpen);
@@ -64,10 +52,13 @@ export const Modal: React.FC<ModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    restoreFocusRef.current = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
+    const before = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const raf = requestAnimationFrame(() => panelRef.current?.focus());
+    const raf = requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      (panel?.querySelector<HTMLElement>('[data-autofocus]') ?? panel)?.focus();
+    });
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -75,24 +66,40 @@ export const Modal: React.FC<ModalProps> = ({
         e.stopPropagation();
         onCloseRef.current();
       }
+      // Keep Tab inside the dialog.
+      if (e.key === 'Tab') {
+        const stops = [...(panelRef.current?.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea') ?? [])].filter(
+          (el) => el.offsetParent && !el.hasAttribute('disabled')
+        );
+        const at = stops.indexOf(document.activeElement as HTMLElement);
+        const next = e.shiftKey ? (at <= 0 ? stops.at(-1) : null) : at === stops.length - 1 ? stops[0] : null;
+        if (next) {
+          e.preventDefault();
+          next.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKey, true);
     return () => {
       cancelAnimationFrame(raf);
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = overflow;
       window.removeEventListener('keydown', onKey, true);
-      restoreFocusRef.current?.focus?.();
+      before?.focus?.({ preventScroll: true });
     };
   }, [isOpen]);
 
   if (!mounted) return null;
   const state = closing ? 'closing' : 'open';
+  const close = (
+    <button onClick={onClose} className="icon-btn" aria-label="Close">
+      <X className="h-5 w-5" />
+    </button>
+  );
 
-  // At the top of the page, so the dialog does not take on the colours of the block it was opened from.
   return createPortal(
     <div
       data-state={state}
-      className="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/60"
+      className={`modal-backdrop fixed inset-0 z-50 flex justify-center bg-black/40 sm:p-6 ${top ? 'items-start sm:pt-[12vh]' : 'items-end sm:items-center'}`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -104,33 +111,20 @@ export const Modal: React.FC<ModalProps> = ({
         aria-label={title}
         tabIndex={-1}
         data-state={state}
-        className={`modal-panel relative w-full ${
-          size === 'lg' ? 'sm:max-w-3xl' : 'sm:max-w-2xl'
-        } max-h-[92vh] sm:max-h-[85vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[var(--bg-color)] text-[var(--text-color)] !outline-none overflow-hidden`}
+        className={`modal-panel relative flex max-h-[92dvh] w-full flex-col overflow-hidden bg-[var(--bg-color)] text-[var(--text-color)] shadow-2xl !outline-none sm:max-h-[84dvh] sm:rounded-[28px] ${
+          top ? 'rounded-b-[28px]' : 'rounded-t-[28px]'
+        } ${className}`}
       >
-        <header className="field mb-5 flex items-center justify-between gap-4 px-6 py-5">
-          <div className="flex items-center gap-3 min-w-0">
-            {icon}
-            <div className="min-w-0">
-              <h2 className="truncate text-2xl font-extrabold leading-tight tracking-[-0.02em]">{title}</h2>
-              {subtitle && <p className="truncate text-[15px]">{subtitle}</p>}
+        {bare ? (
+          children
+        ) : (
+          <>
+            <div className="flex items-center justify-between gap-4 py-4 pl-7 pr-4">
+              <h2 className="title-sm !text-xl">{title}</h2>
+              {close}
             </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="grid place-items-center w-9 h-9 rounded-xl hover:bg-[var(--line)] transition-colors"
-            aria-label="Close"
-          >
-            <X className="w-[18px] h-[18px]" />
-          </button>
-        </header>
-
-        <div className="flex-1 overflow-y-auto px-6 pb-6">{children}</div>
-
-        {footer && (
-          <footer className="flex items-center justify-between gap-3 px-6 py-4 border-t border-[var(--line)] bg-[var(--surface)]">
-            {footer}
-          </footer>
+            <div className="flex-1 overflow-y-auto px-7 pb-7">{children}</div>
+          </>
         )}
       </div>
     </div>,

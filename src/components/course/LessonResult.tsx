@@ -60,11 +60,11 @@ export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onR
   const forward =
     passed &&
     (again ? (
-      <button ref={setMain} onClick={onRepeat} className="btn-primary">
+      <button ref={setMain} onClick={onRepeat} className="btn-primary btn-lg">
         {next.label}
       </button>
     ) : (
-      <Link ref={setMain} href={next.href} className="btn-primary">
+      <Link ref={setMain} href={next.href} className="btn-primary btn-lg">
         {next.label}
       </Link>
     ));
@@ -72,12 +72,12 @@ export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onR
   return (
     <section
       aria-live="polite"
-      className={`view-enter flex flex-1 flex-col items-center justify-center gap-8 overflow-y-auto px-6 py-8 text-center ${passed ? 'field' : ''}`}
+      className="view-enter flex flex-1 flex-col items-center justify-center gap-9 overflow-y-auto px-6 py-8 text-center"
     >
-      {!isCheck && <Stars count={score.stars} size="w-14 h-14" animate />}
+      {!isCheck && <Stars count={score.stars} size="w-16 h-16" animate />}
       <div>
-        <h2 className="page-title">{isCheck ? `${score.wpm} words a minute` : HEADLINES[score.stars]}</h2>
-        <p className="mt-3 text-lg text-[var(--sub-color)]">{isCheck ? checkAdvice(outcome) : advice(score, lesson.goalWpm)}</p>
+        <h2 className="title-xl">{isCheck ? `${score.wpm} words a minute` : HEADLINES[score.stars]}</h2>
+        <p className="lead mt-3">{isCheck ? checkAdvice(outcome) : advice(score, lesson.goalWpm)}</p>
       </div>
 
       <Figures
@@ -103,12 +103,12 @@ export const LessonResult: React.FC<LessonResultProps> = ({ lesson, outcome, onR
       <div className="flex flex-wrap items-center justify-center gap-3">
         {forward}
         {!(passed && again) && (
-          <button ref={passed ? undefined : setMain} onClick={onRepeat} className={passed ? 'btn-quiet' : 'btn-primary'}>
+          <button ref={passed ? undefined : setMain} onClick={onRepeat} className={`btn-lg ${passed ? 'btn-quiet' : 'btn-primary'}`}>
             Try again
           </button>
         )}
         {!passed && (
-          <Link href="/" className="btn-quiet">
+          <Link href="/" className="btn-quiet btn-lg">
             All lessons
           </Link>
         )}

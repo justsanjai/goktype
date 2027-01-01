@@ -1,9 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Clock, Type, Quote, Flame, AtSign, Hash } from 'lucide-react';
-import { QuoteLength, TestMode, TimeOption, WordOption } from '@/types';
-import { Segmented, SegmentedOption } from './ui/Segmented';
+import type { QuoteLength, TestMode, TimeOption, WordOption } from '@/types';
+import { Segmented } from './ui/Segmented';
 
 interface ModeSelectorProps {
   mode: TestMode;
@@ -20,107 +19,46 @@ interface ModeSelectorProps {
   onToggleNumbers: () => void;
 }
 
-const MODE_OPTIONS: SegmentedOption<TestMode>[] = [
-  { value: 'time', label: <><Clock className="w-3.5 h-3.5" />time</> },
-  { value: 'words', label: <><Type className="w-3.5 h-3.5" />words</> },
-  { value: 'quote', label: <><Quote className="w-3.5 h-3.5" />quote</> },
-  { value: 'zen', label: <><Flame className="w-3.5 h-3.5" />zen</> },
+const MODES: { value: TestMode; label: string }[] = [
+  { value: 'time', label: 'Time' },
+  { value: 'words', label: 'Words' },
+  { value: 'quote', label: 'Quote' },
+  { value: 'zen', label: 'Free' },
+];
+const numbers = <T extends number>(list: T[], unit = '') => list.map((value) => ({ value, label: `${value}${unit}` }));
+const TIMES = numbers<TimeOption>([15, 30, 60, 120], 's');
+const WORDS = numbers<WordOption>([10, 25, 50, 100]);
+const QUOTES: { value: QuoteLength; label: string }[] = [
+  { value: 'short', label: 'Short' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'long', label: 'Long' },
 ];
 
-const TIME_OPTIONS: SegmentedOption<TimeOption>[] = [15, 30, 60, 120].map((t) => ({
-  value: t as TimeOption,
-  label: t,
-}));
-const WORD_OPTIONS: SegmentedOption<WordOption>[] = [10, 25, 50, 100].map((w) => ({
-  value: w as WordOption,
-  label: w,
-}));
-const QUOTE_OPTIONS: SegmentedOption<QuoteLength>[] = (['short', 'medium', 'long'] as QuoteLength[]).map(
-  (l) => ({ value: l, label: l })
-);
-
-const Toggle: React.FC<{
-  active: boolean;
-  onClick: () => void;
-  label: string;
-  children: React.ReactNode;
-}> = ({ active, onClick, label, children }) => (
+const Chip: React.FC<{ on: boolean; onClick: () => void; children: string }> = ({ on, onClick, children }) => (
   <button
     onClick={onClick}
-    aria-pressed={active}
-    title={label}
-    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[15px] font-semibold transition-all duration-200 active:scale-[0.96] ${
-      active
-        ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
-        : 'text-[var(--sub-color)] hover:text-[var(--text-color)]'
-    }`}
+    aria-pressed={on}
+    className="h-11 rounded-full px-4 text-[15px] font-medium text-[var(--sub-color)] transition-colors hover:text-[var(--text-color)] aria-pressed:bg-[var(--main-soft)] aria-pressed:text-[var(--main-color)]"
   >
     {children}
-    <span className="hidden sm:inline">{label}</span>
   </button>
 );
 
-const Divider = () => <span className="mx-1.5 hidden h-5 w-px shrink-0 bg-[var(--line-strong)] md:block" />;
-
-export const ModeSelector: React.FC<ModeSelectorProps> = ({
-  mode,
-  onSelectMode,
-  timeOption,
-  onSelectTime,
-  wordOption,
-  onSelectWord,
-  quoteLength,
-  onSelectQuoteLength,
-  punctuation,
-  onTogglePunctuation,
-  numbers,
-  onToggleNumbers,
-}) => {
-  const showSub = mode !== 'zen';
-  const canModify = mode === 'time' || mode === 'words' || mode === 'zen';
-
-  return (
-    <div className="chrome flex flex-wrap items-center justify-center gap-y-1 p-1.5 rounded-2xl bg-[var(--surface)] select-none">
-      <div
-        className={`flex items-center overflow-hidden transition-all duration-300 ease-[var(--ease-out)] ${
-          canModify ? 'max-w-[20rem] opacity-100' : 'max-w-0 opacity-0'
-        }`}
-      >
-        <Toggle active={punctuation} onClick={onTogglePunctuation} label="punctuation">
-          <AtSign className="w-3.5 h-3.5" />
-        </Toggle>
-        <Toggle active={numbers} onClick={onToggleNumbers} label="numbers">
-          <Hash className="w-3.5 h-3.5" />
-        </Toggle>
-        <Divider />
+export const ModeSelector: React.FC<ModeSelectorProps> = (p) => (
+  <div className="chrome flex select-none flex-wrap items-center justify-center gap-x-3 gap-y-2">
+    <Segmented label="Test" options={MODES} value={p.mode} onChange={p.onSelectMode} />
+    {p.mode === 'time' && <Segmented label="Length" options={TIMES} value={p.timeOption} onChange={p.onSelectTime} />}
+    {p.mode === 'words' && <Segmented label="Number of words" options={WORDS} value={p.wordOption} onChange={p.onSelectWord} />}
+    {p.mode === 'quote' && <Segmented label="Quote length" options={QUOTES} value={p.quoteLength} onChange={p.onSelectQuoteLength} />}
+    {p.mode !== 'quote' && (
+      <div className="flex">
+        <Chip on={p.punctuation} onClick={p.onTogglePunctuation}>
+          Punctuation
+        </Chip>
+        <Chip on={p.numbers} onClick={p.onToggleNumbers}>
+          Numbers
+        </Chip>
       </div>
-
-      <Segmented ariaLabel="Test mode" options={MODE_OPTIONS} value={mode} onChange={onSelectMode} />
-
-      <div
-        className={`flex items-center overflow-hidden transition-all duration-300 ease-[var(--ease-out)] ${
-          showSub ? 'max-w-[24rem] opacity-100' : 'max-w-0 opacity-0'
-        }`}
-      >
-        <Divider />
-        <div key={mode} className="fade-in">
-          {mode === 'time' && (
-            <Segmented size="sm" ariaLabel="Duration" options={TIME_OPTIONS} value={timeOption} onChange={onSelectTime} />
-          )}
-          {mode === 'words' && (
-            <Segmented size="sm" ariaLabel="Word count" options={WORD_OPTIONS} value={wordOption} onChange={onSelectWord} />
-          )}
-          {mode === 'quote' && (
-            <Segmented
-              size="sm"
-              ariaLabel="Quote length"
-              options={QUOTE_OPTIONS}
-              value={quoteLength}
-              onChange={onSelectQuoteLength}
-            />
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
+    )}
+  </div>
+);

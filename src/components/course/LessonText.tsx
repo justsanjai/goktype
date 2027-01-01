@@ -3,6 +3,9 @@
 import React, { memo, useMemo } from 'react';
 import type { Run } from '@/lib/course/engine';
 import { layoutText, TILES } from '@/lib/course/parts';
+import { useSettings } from '@/lib/storage/useSettings';
+
+const SCALE = { small: 0.84, medium: 1, large: 1.18 };
 
 type State = 'done' | 'missed' | 'now' | 'next';
 
@@ -40,7 +43,7 @@ const Glyphs: React.FC<LineProps> = memo(function Glyphs({ text, start, pos, mis
 });
 
 const Tiles: React.FC<LineProps> = ({ text, start, pos, missed, wrong }) => (
-  <div className="flex justify-center gap-1.5 sm:gap-2.5">
+  <div className="flex justify-center gap-1.5 sm:gap-2">
     {/* Short last screens are padded, so every group starts in the same place. */}
     {[...text.padEnd(TILES, '\0')].map((c, i) =>
       c === '\0' ? (
@@ -72,6 +75,7 @@ interface LessonTextProps {
 /** What to type: big tiles for key drills, centred lines for words, a code block for code. */
 export const LessonText: React.FC<LessonTextProps> = ({ tiles, run, pace, wrong }) => {
   const isCode = run.text.includes('\n');
+  const scale = SCALE[useSettings().textSize];
   const ranges = useMemo(() => layoutText(run.text, tiles ? TILES : 38, !tiles), [run.text, tiles]);
   const active = ranges.findIndex(([, end]) => run.pos < end);
   const at = active < 0 ? ranges.length - 1 : active;
@@ -84,7 +88,12 @@ export const LessonText: React.FC<LessonTextProps> = ({ tiles, run, pace, wrong 
     wrong: wrong && run.pos >= start && run.pos < end,
   });
 
-  if (tiles) return <Tiles {...line(ranges[at])} />;
+  if (tiles)
+    return (
+      <div style={{ ['--scale' as string]: scale }}>
+        <Tiles {...line(ranges[at])} />
+      </div>
+    );
 
   const visible = Math.min(ranges.length, isCode ? 4 : 3);
   const offset = Math.min(Math.max(0, at - 1), ranges.length - visible);
@@ -93,14 +102,14 @@ export const LessonText: React.FC<LessonTextProps> = ({ tiles, run, pace, wrong 
   return (
     <div
       className={`lesson-lines mx-auto w-fit max-w-full overflow-hidden font-mono ${
-        isCode ? 'rounded-2xl border border-[var(--line)] bg-[var(--sub-alt-color)] px-5 py-2' : ''
+        isCode ? 'rounded-3xl bg-[var(--surface)] px-6 py-3' : ''
       }`}
       data-code={isCode || undefined}
       style={{
         lineHeight,
         fontSize: isCode
-          ? `min(1.6rem, 2.7dvh, calc((100vw - 5rem) / ${cols + 4} / 0.61))`
-          : `min(2.1rem, 3.3dvh, calc((100vw - 2.5rem) / ${Math.max(cols, 30)} / 0.74))`,
+          ? `min(${1.6 * scale}rem, ${2.7 * scale}dvh, calc((100vw - 5rem) / ${cols + 4} / 0.61))`
+          : `min(${2.1 * scale}rem, ${3.3 * scale}dvh, calc((100vw - 2.5rem) / ${Math.max(cols, 30)} / 0.74))`,
       }}
     >
       <div className="overflow-hidden" style={{ height: `${visible * lineHeight}em` }}>

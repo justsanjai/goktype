@@ -181,7 +181,7 @@ export function actionAfter(before: CourseProgress, after: CourseProgress, lesso
     const action = stepAction(after, next);
     return { ...action, label: `Next: ${action.label}` };
   }
-  if (!lesson.number) return { label: 'Back to the plan', href: '/plan' };
+  if (!lesson.number) return before.planStart ? { label: 'Back to the plan', href: '/plan' } : { label: 'More practice', href: '/practice' };
   const next = nextLesson(lesson);
   return next ? { label: `Next: ${next.title}`, href: `/lesson/${next.id}` } : { label: 'Back to the course', href: '/' };
 }

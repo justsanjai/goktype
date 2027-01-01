@@ -75,15 +75,15 @@ export const HeroDemo: React.FC = () => {
   const score = yours && done ? scoreRuns([run], 0) : null;
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-1">
-        <p className="whitespace-pre font-mono text-[clamp(1.15rem,5vw,2rem)] font-medium leading-tight" aria-hidden="true">
+      <div className="mb-6 flex flex-col items-center gap-1">
+        <p className="whitespace-pre font-mono text-[clamp(1.2rem,5vw,2rem)] leading-tight" aria-hidden="true">
           {text.slice(0, pos)}
-          <span className={`rounded-[4px] ${done ? '' : wrong ? 'bg-[var(--error-color)] text-white' : 'bg-[var(--main-color)] text-[var(--on-main)]'}`}>
+          <span className={`rounded-[6px] py-0.5 ${done ? '' : wrong ? 'bg-[var(--error-color)] text-white' : 'bg-[var(--main-color)] text-[var(--on-main)]'}`}>
             {text[pos]}
           </span>
-          <span className="opacity-50">{text.slice(pos + 1)}</span>
+          <span className="text-[var(--sub-color)] opacity-70">{text.slice(pos + 1)}</span>
         </p>
-        <p className="hidden font-semibold [@media(hover:hover)]:block" aria-live="polite">
+        <p className="hidden text-[var(--sub-color)] [@media(hover:hover)]:block" aria-live="polite">
           {score
             ? `${score.wpm} words a minute, ${score.accuracy}% right first time`
             : yours
