@@ -20,14 +20,17 @@ import { LessonText } from './LessonText';
 /** Phone keyboards insert curly quotes and dashes that no lesson asks for. */
 const PLAIN: Record<string, string> = { '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-', '\u00a0': ' ' };
 
+/** Which finger to use. Fixed columns, so the line does not shift from one key to the next. */
 const HowTo: React.FC<{ char: string }> = ({ char }) => {
   const stroke = strokeFor(char);
   if (!stroke) return null;
-  const finger = fingerLabel(stroke.key.finger);
   return (
-    <p className="flex items-center justify-center gap-2 text-sm">
-      <span className="kbd !text-sm">{charName(char)}</span>
-      {stroke.shift ? `${finger}, with Shift held by your ${fingerLabel(stroke.shift.finger)}` : finger}
+    <p className="grid w-56 grid-cols-[3.75rem_auto] items-center gap-3 whitespace-nowrap sm:text-[15px]">
+      <span className="kbd !text-sm justify-self-end">{charName(char)}</span>
+      <span>
+        {fingerLabel(stroke.key.finger)}
+        {stroke.shift && <strong className="font-semibold"> + {stroke.shift.finger.split('-')[0]} Shift</strong>}
+      </span>
     </p>
   );
 };
@@ -87,7 +90,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
   const part = fix ?? parts[index];
   const [run, setRun] = useState<Run>(() => startRun(part.text));
   const [lastPress, setLastPress] = useState<KeyPress | null>(null);
-  const [wrong, setWrong] = useState(0);
+  const [wrong, setWrong] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   /** Milliseconds since the first key of this part. Only kept up to date when something on screen needs it. */
   const [elapsed, setElapsed] = useState(0);
@@ -104,7 +107,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
     const fresh = startRun(text);
     runRef.current = fresh;
     setRun(fresh);
-    setWrong(0);
+    setWrong(false);
     setElapsed(0);
   }, []);
 
@@ -165,7 +168,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
     soundPlayer.playKey(settings.soundPack, settings.soundVolume, char === ' ', !ok);
     const stroke = strokeFor(char);
     if (stroke) setLastPress((p) => ({ code: stroke.key.code, ok, n: (p?.n ?? 0) + 1 }));
-    setWrong((w) => (ok ? 0 : w + 1));
+    setWrong(!ok);
     if (isDone(after)) finishPart();
   };
 
@@ -292,29 +295,32 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
         <LessonResult lesson={lesson} outcome={outcome} onRepeat={restart} />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col items-center px-3 sm:px-6" onClick={() => inputRef.current?.focus()}>
-          <div className="flex min-h-[11rem] w-full flex-1 flex-col items-center justify-center gap-4 py-3">
-            {lesson.seconds ? (
-              <p className="text-2xl font-semibold tabular-nums" role="timer">
-                0:{String(Math.min(59, secondsLeft)).padStart(2, '0')}
-              </p>
-            ) : (
-              steps.length > 1 && (
-                <p key={step} className="fade-in -mb-2 text-center font-semibold" aria-live="polite">
-                  <span className="font-normal text-[var(--sub-color)]">
-                    Step {step + 1} of {steps.length}
-                  </span>{' '}
-                  {part.title}
+          {/* Heading, text and hint each keep their place from step to step. */}
+          <div className="flex min-h-[11rem] w-full flex-1 flex-col items-center pb-4 pt-4">
+            <div className="flex min-h-[4.25rem] flex-col items-center gap-1 text-center">
+              {lesson.seconds ? (
+                <p className="text-2xl font-semibold tabular-nums" role="timer">
+                  0:{String(Math.min(59, secondsLeft)).padStart(2, '0')}
                 </p>
-              )
-            )}
-            <p className="max-w-2xl text-center text-sm text-[var(--sub-color)] sm:text-[15px]">
-              {capsLock && target !== target?.toUpperCase() ? (
-                <strong className="text-[var(--error-color)]">Caps Lock is on. Turn it off to continue.</strong>
               ) : (
-                (part.tip ?? lesson.tip)
+                steps.length > 1 && (
+                  <p className="text-lg font-semibold" aria-live="polite">
+                    <span className="font-normal text-[var(--sub-color)]">
+                      Step {step + 1} of {steps.length}
+                    </span>{' '}
+                    {part.title}
+                  </p>
+                )
               )}
-            </p>
-            <div className="w-full">
+              <p className="max-w-2xl text-sm text-[var(--sub-color)] sm:text-[15px]">
+                {capsLock && target !== target?.toUpperCase() ? (
+                  <strong className="text-[var(--error-color)]">Caps Lock is on. Turn it off to continue.</strong>
+                ) : (
+                  (part.tip ?? lesson.tip)
+                )}
+              </p>
+            </div>
+            <div className="grid w-full min-h-0 flex-1 items-center">
               <LessonText
                 tiles={!!part.tiles}
                 run={run}
@@ -322,7 +328,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
                 pace={paced && started ? Math.floor((lesson.goalWpm * 5 * elapsed) / 60000) : null}
               />
             </div>
-            {target && <HowTo char={target} />}
+            <div className="flex h-8 w-full shrink-0 items-center justify-center">{target && <HowTo char={target} />}</div>
           </div>
           {(showKeyboard || showHands) && (
             <KeyboardHands
@@ -332,7 +338,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
               showKeyboard={showKeyboard}
               showHands={showHands}
               demo={lesson.kind === 'intro' && step === 0 && !started}
-              maxHeight={`min(${run.text.includes('\n') ? '46dvh' : '50dvh'}, 30.5rem)`}
+              maxHeight={`min(48dvh, 30.5rem)`}
               className="w-full shrink-0"
             />
           )}

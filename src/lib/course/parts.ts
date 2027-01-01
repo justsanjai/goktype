@@ -81,22 +81,25 @@ function meetKeys(keys: string[], rnd: Random): string {
     return [a + a + a, b + b + b, c + c + c, a + b + c, c + b + a, b + a + c].join(' ');
   }
   // Shift lessons: a capital followed by lowercase home keys, so Shift is tapped rather than held down.
-  return keys.map((k) => k + pick<string>('asdf', rnd) + pick<string>('jkl', rnd)).join(' ');
+  return evenly(keys.map((k) => k + pick<string>('asdf', rnd) + pick<string>('jkl', rnd)));
 }
+
+/** Tiles show two groups at a time, so an odd list gets its first group again. */
+export const evenly = (groups: string[]): string => (groups.length % 2 ? [...groups, groups[0]] : groups).join(' ');
 
 /** From the home key to the new key and back, the movement every later word depends on. */
 const outAndBack = (keys: string[]): string =>
-  keys
-    .flatMap((k) => {
+  evenly(
+    keys.flatMap((k) => {
       const h = homeKey(k);
       return [h + k + h, k + h + k, h + h + k];
     })
-    .join(' ');
+  );
 
-/** Groups of 3 or 4 keys that always include a focus key. */
+/** Groups of 3 keys that always include a focus key. */
 function mixed(focus: string[], others: string[], count: number, rnd: Random): string {
   return Array.from({ length: count }, (_, g) => {
-    const size = 3 + Math.floor(rnd() * 2);
+    const size = 3;
     const at = Math.floor(rnd() * size);
     let group = '';
     for (let i = 0; i < size; i++) {
@@ -116,15 +119,15 @@ function introParts(l: Lesson, rnd: Random): Part[] {
   const meet = { title: 'Meet the keys', tiles: true };
   if (!known.includes(' ')) {
     return [
-      { ...meet, text: 'fffjjjfjfjffjjjfjf' },
-      { title: 'Change hands', tiles: true, text: 'jfjfjffjjfjjfffjfj' },
-      { title: 'Steady rhythm', tip: 'Same gap between every key. Rhythm matters more than speed.', tiles: true, text: 'fjfjjfjffjfjjjffjf' },
+      { ...meet, text: 'ffffjjjjfjfjffjj' },
+      { title: 'Change hands', tiles: true, text: 'jfjfjffjjfjjffjf' },
+      { title: 'Steady rhythm', tip: 'Same gap between every key. Rhythm matters more than speed.', tiles: true, text: 'fjfjjfjffjfjjffj' },
     ];
   }
   if (keys[0] === ' ') {
     return [
-      { ...meet, title: 'Meet the space bar', text: 'f j f j ff jj fj jf' },
-      { title: 'Keep the beat', tip: 'The space is a key like any other. Do not pause before it.', tiles: true, text: 'fj jf f jj ff j jfj fjf jj ff' },
+      { ...meet, title: 'Meet the space bar', text: 'f j f j j f j f fff jjj' },
+      { title: 'Keep the beat', tip: 'The space is a key like any other. Do not pause before it.', tiles: true, text: 'fjf jfj ffj jjf fjj jff' },
     ];
   }
 
@@ -233,26 +236,24 @@ export function fixPart(parts: Part[], runs: Run[]): Part | null {
   });
   const words = [...scores].sort(([, a], [, b]) => b - a).slice(0, 4).map(([w]) => w);
   if (!words.length) return null;
+  // Groups from a key drill keep the tiles they were first shown in.
+  const tiles = parts.some((p) => p.tiles) && words.every((w) => w.length === 3);
   return {
     title: 'Fix what slowed you down',
-    tip: 'You missed or paused on these. Type each one three times, slowly enough to get it right.',
-    text: repeat(words, 3),
+    tip: 'You missed or paused on these. Repeat each one, slowly enough to get it right.',
+    text: repeat(words, tiles ? 4 : 3),
+    tiles,
   };
 }
 
 // ── Layout ─────────────────────────────────────────────────────
 
-/** Split text into [start, end) ranges: screens of tiles, wrapped prose, or lines of code. */
-export function layoutText(body: string, width: number): [number, number][] {
+/** Tiles on one screen: two groups of three keys, each followed by a space. */
+export const TILES = 8;
+
+/** Greedy wrap into [start, end) ranges. The space after a line's last word belongs to that line. */
+function wrap(body: string, width: number): [number, number][] {
   const out: [number, number][] = [];
-  if (body.includes('\n')) {
-    let start = 0;
-    for (const line of body.split('\n')) {
-      out.push([start, Math.min(body.length, start + line.length + 1)]);
-      start += line.length + 1;
-    }
-    return out;
-  }
   let start = 0;
   while (start < body.length) {
     let end = Math.min(body.length, start + width);
@@ -264,4 +265,39 @@ export function layoutText(body: string, width: number): [number, number][] {
     start = end;
   }
   return out;
+}
+
+/** Few lines of similar length. Repeats of a word stay on one line, even if that takes an extra line. */
+function wrapEvenly(body: string, width: number): [number, number][] {
+  const words = [...body.matchAll(/\S+\s*/g)].map((m) => ({ start: m.index, end: m.index + m[0].length, word: m[0].trim() }));
+  // best[i] is the cheapest way to lay out the words from i on.
+  const best: { cost: number; next: number }[] = Array(words.length + 1).fill({ cost: 0, next: 0 });
+  for (let i = words.length - 1; i >= 0; i--) {
+    best[i] = { cost: Infinity, next: i + 1 };
+    for (let j = i + 1; j <= words.length; j++) {
+      const length = words[j - 1].end - words[i].start;
+      if (length > width && j > i + 1) break;
+      const splitsRepeat = words[j]?.word === words[j - 1].word;
+      const cost = 5e3 + (width - length) ** 2 + (splitsRepeat ? 1e4 : 0) + best[j].cost;
+      if (cost < best[i].cost) best[i] = { cost, next: j };
+    }
+  }
+  const out: [number, number][] = [];
+  for (let i = 0; i < words.length; i = best[i].next) out.push([words[i].start, words[best[i].next - 1].end]);
+  return out;
+}
+
+/**
+ * Split text into [start, end) ranges: screens of tiles, lines of prose (`balanced`), or lines of code.
+ */
+export function layoutText(body: string, width: number, balanced = false): [number, number][] {
+  if (body.includes('\n')) {
+    let start = 0;
+    return body.split('\n').map((line) => {
+      const range: [number, number] = [start, Math.min(body.length, start + line.length + 1)];
+      start += line.length + 1;
+      return range;
+    });
+  }
+  return balanced ? wrapEvenly(body, width) : wrap(body, width);
 }

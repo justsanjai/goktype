@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { ALL_CHARS, LESSONS, STAGES, lessonById } from '../src/lib/course/curriculum.ts';
 import { isDone, keyStats, press, scoreRuns, startRun, type Run } from '../src/lib/course/engine.ts';
 import { KEYS, strokeFor } from '../src/lib/course/keyboard.ts';
-import { fixPart, layoutText, lessonParts, wordsFor } from '../src/lib/course/parts.ts';
+import { fixPart, layoutText, lessonParts, TILES, wordsFor } from '../src/lib/course/parts.ts';
 import { DAYS, actionAfter, nextStep, planStepFor } from '../src/lib/course/plan.ts';
 import { PRACTICE_IDS, practiceLesson } from '../src/lib/course/practice.ts';
 import { practiceChars, weakKeys, type CourseProgress } from '../src/lib/course/progress.ts';
@@ -106,10 +106,24 @@ test('long breaks do not ruin speed', () => {
 
 test('layout covers the whole text without gaps', () => {
   for (const [lesson, { text, tiles }] of LESSONS.flatMap((l) => lessonParts(l).map((p) => [l, p] as const))) {
-    const ranges = layoutText(text, tiles ? 9 : 42);
+    const ranges = layoutText(text, tiles ? TILES : 38, !tiles);
     assert.equal(ranges.map(([a, b]) => text.slice(a, b)).join(''), text);
     for (const [a, b] of ranges) assert.ok(b > a && b - a <= 58, `${lesson.id} line of ${b - a}`);
   }
+});
+
+test('key drills fill every screen of tiles, and lines of words are even', () => {
+  for (const lesson of LESSONS) {
+    for (const { text, tiles } of lessonParts(lesson)) {
+      if (!tiles || !lesson.known.includes(' ')) continue;
+      for (const [a, b] of layoutText(text, TILES)) {
+        assert.ok(b - a === TILES || (b === text.length && b - a === TILES - 1), `${lesson.id}: "${text.slice(a, b)}"`);
+      }
+    }
+  }
+  const text = 'login login login Add Add Add page. page. page. empty. empty. empty.';
+  const lines = layoutText(text, 38, true).map(([a, b]) => text.slice(a, b).trim());
+  assert.deepEqual(lines, ['login login login Add Add Add', 'page. page. page. empty. empty. empty.']);
 });
 
 test('practice can be typed, changes each round and stays within the learned keys', () => {

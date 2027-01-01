@@ -1,5 +1,5 @@
 import { ALL_CHARS, LESSONS, type Lesson } from './curriculum.ts';
-import { pick, repeat, sample, seeded, typeable, wordsFor, type Part, type Random } from './parts.ts';
+import { evenly, pick, repeat, sample, seeded, typeable, wordsFor, type Part, type Random } from './parts.ts';
 import { CODE_WORDS, COMMON_WORDS, SENTENCES, WORD_POOL } from './words.ts';
 
 /** Words a minute the week plan works towards. */
@@ -109,7 +109,7 @@ function keyParts(weak: string[], known: string, rnd: Random): Part[] {
       title: 'The keys on their own',
       tip: 'Go slowly enough to get every key right the first time.',
       tiles: true,
-      text: weak.flatMap((k) => [k + k + k, near()[0] + k + near()[1], k + near()]).join(' '),
+      text: evenly(weak.flatMap((k) => [k + k + k, near()[0] + k + near()[1], k + near()])),
     },
   ];
   if (pool.length) {
