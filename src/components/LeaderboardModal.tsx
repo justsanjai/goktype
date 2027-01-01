@@ -52,7 +52,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ isOpen, onCl
       <div className="flex flex-col gap-6">
         {GROUPS.map((g, gi) => (
           <div key={g.title}>
-            <h3 className="mb-2.5 font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--sub-color)]">{g.title}</h3>
+            <h3 className="mb-2.5 text-[13px] text-[var(--sub-color)]">{g.title}</h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {g.items.map((item, i) => {
                 const pb = pbs[item.key];
@@ -64,7 +64,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ isOpen, onCl
                     }`}
                     style={{ animationDelay: `${(gi * 4 + i) * 40}ms` }}
                   >
-                    <div className="font-mono text-xs text-[var(--sub-color)]">
+                    <div className="text-sm text-[var(--sub-color)]">
                       {item.label}
                       {item.unit}
                     </div>
@@ -75,7 +75,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ isOpen, onCl
                         <span className="text-[var(--sub-color)]/50">—</span>
                       )}
                     </div>
-                    <div className="mt-1 font-mono text-[10px] text-[var(--sub-color)]">
+                    <div className="mt-1 text-[13px] text-[var(--sub-color)]">
                       {pb ? `${pb.accuracy}% acc · ${new Date(pb.timestamp).toLocaleDateString()}` : 'no run yet'}
                     </div>
                   </div>

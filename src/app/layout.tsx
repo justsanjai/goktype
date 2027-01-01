@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { JetBrains_Mono, Space_Grotesk } from 'next/font/google';
+import { JetBrains_Mono, National_Park } from 'next/font/google';
 import './globals.css';
 import { getThemeBootScript } from '@/lib/constants/themes';
 import { SETTINGS_KEY } from '@/lib/storage/localStorage';
 
-const display = Space_Grotesk({
+// Cut like the lettering routed into signs, and into the keycaps of older keyboards.
+const display = National_Park({
   variable: '--font-display-face',
   subsets: ['latin'],
   display: 'swap',
@@ -19,7 +20,7 @@ const mono = JetBrains_Mono({
 const siteUrl = 'https://typing.gokgok.in';
 
 export const viewport: Viewport = {
-  themeColor: '#f3f4f7',
+  themeColor: '#ffd21e',
   colorScheme: 'light dark',
   width: 'device-width',
   initialScale: 1,
@@ -28,12 +29,12 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'GokType: Learn to type like a programmer',
-    template: '%s | GokType',
+    default: 'Goktype: Learn to type like a programmer',
+    template: '%s | Goktype',
   },
   description:
     'A free touch typing course for developers. Start with two keys, follow the animated hands, and work up to brackets, operators and real code in 15 languages and tools.',
-  applicationName: 'GokType',
+  applicationName: 'Goktype',
   authors: [{ name: 'Sanjai Gandhi', url: 'https://github.com/justsanjai' }],
   generator: 'Next.js',
   keywords: [
@@ -42,7 +43,6 @@ export const metadata: Metadata = {
     'typing practice for developers',
     'code typing practice',
     'typing test',
-    'monkeytype clone',
     'speed typing test',
     'wpm test',
     'touch typing practice',
@@ -69,23 +69,20 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'GokType: Learn to type like a programmer',
+    title: 'Goktype: Learn to type like a programmer',
     description:
       'A free touch typing course for developers. Start with two keys, follow the animated hands, and work up to brackets, operators and real code in 15 languages and tools.',
     url: siteUrl,
-    siteName: 'GokType',
+    siteName: 'Goktype',
     locale: 'en_US',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'GokType: Learn to type like a programmer',
+    title: 'Goktype: Learn to type like a programmer',
     description:
       'A free touch typing course for developers. Start with two keys, follow the animated hands, and work up to brackets, operators and real code in 15 languages and tools.',
     creator: '@SANJAI_GANDHI_0',
-  },
-  icons: {
-    icon: '/favicon.ico',
   },
   manifest: '/manifest.webmanifest',
 };
@@ -99,7 +96,7 @@ export default function RootLayout({
   const jsonLdWebapp = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
-    name: 'GokType',
+    name: 'Goktype',
     url: siteUrl,
     description:
       'A free touch typing course for developers. Start with two keys, follow the animated hands, and work up to brackets, operators and real code in 15 languages and tools.',
@@ -125,7 +122,7 @@ export default function RootLayout({
     mainEntity: [
       {
         '@type': 'Question',
-        name: 'How is WPM calculated on GokType?',
+        name: 'How is WPM calculated on Goktype?',
         acceptedAnswer: {
           '@type': 'Answer',
           text: 'WPM is calculated using the international standard: (All Correct Keystrokes / 5) / (Elapsed Time in Minutes). One word is defined as 5 characters.',
@@ -133,7 +130,7 @@ export default function RootLayout({
       },
       {
         '@type': 'Question',
-        name: 'How does GokType show which finger to use?',
+        name: 'How does Goktype show which finger to use?',
         acceptedAnswer: {
           '@type': 'Answer',
           text: 'Every lesson shows a keyboard with a pair of hands on it. The finger for the next key moves to that key, and the opposite little finger holds Shift when it is needed.',
@@ -141,10 +138,10 @@ export default function RootLayout({
       },
       {
         '@type': 'Question',
-        name: 'Does GokType have mechanical keyboard sounds?',
+        name: 'Does Goktype have mechanical keyboard sounds?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes! GokType features Web Audio API sound synthesis for Holy Panda (Thock), Cherry MX Blue (Clicky), Cherry MX Brown (Tactile), vintage typewriter, and 8-bit beeps.',
+          text: 'Yes! Goktype features Web Audio API sound synthesis for Holy Panda (Thock), Cherry MX Blue (Clicky), Cherry MX Brown (Tactile), vintage typewriter, and 8-bit beeps.',
         },
       },
     ],
@@ -168,7 +165,6 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col bg-[var(--bg-color)] text-[var(--text-color)]">
-        <div className="ambient" aria-hidden="true" />
         {children}
       </body>
     </html>

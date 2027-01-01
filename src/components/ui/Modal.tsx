@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -87,10 +88,11 @@ export const Modal: React.FC<ModalProps> = ({
   if (!mounted) return null;
   const state = closing ? 'closing' : 'open';
 
-  return (
+  // At the top of the page, so the dialog does not take on the colours of the block it was opened from.
+  return createPortal(
     <div
       data-state={state}
-      className="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/55 backdrop-blur-md"
+      className="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/60"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -104,26 +106,19 @@ export const Modal: React.FC<ModalProps> = ({
         data-state={state}
         className={`modal-panel relative w-full ${
           size === 'lg' ? 'sm:max-w-3xl' : 'sm:max-w-2xl'
-        } max-h-[92vh] sm:max-h-[85vh] flex flex-col rounded-t-3xl sm:rounded-3xl border border-[var(--line)] bg-[var(--bg-color)] text-[var(--text-color)] shadow-[0_40px_120px_-20px_rgba(0,0,0,0.7)] outline-none overflow-hidden`}
+        } max-h-[92vh] sm:max-h-[85vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[var(--bg-color)] text-[var(--text-color)] !outline-none overflow-hidden`}
       >
-        {/* accent hairline */}
-        <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[var(--main-color)]/60 to-transparent" />
-
-        <header className="flex items-center justify-between gap-4 px-6 pt-6 pb-4">
+        <header className="field mb-5 flex items-center justify-between gap-4 px-6 py-5">
           <div className="flex items-center gap-3 min-w-0">
-            {icon && (
-              <div className="grid place-items-center w-10 h-10 rounded-2xl bg-[var(--main-soft)] text-[var(--main-color)] shrink-0">
-                {icon}
-              </div>
-            )}
+            {icon}
             <div className="min-w-0">
-              <h2 className="font-display text-lg font-semibold tracking-tight truncate">{title}</h2>
-              {subtitle && <p className="text-xs text-[var(--sub-color)] truncate">{subtitle}</p>}
+              <h2 className="truncate text-2xl font-extrabold leading-tight tracking-[-0.02em]">{title}</h2>
+              {subtitle && <p className="truncate text-[15px]">{subtitle}</p>}
             </div>
           </div>
           <button
             onClick={onClose}
-            className="grid place-items-center w-9 h-9 rounded-xl text-[var(--sub-color)] hover:text-[var(--text-color)] hover:bg-[var(--surface)] transition-colors"
+            className="grid place-items-center w-9 h-9 rounded-xl hover:bg-[var(--line)] transition-colors"
             aria-label="Close"
           >
             <X className="w-[18px] h-[18px]" />
@@ -138,6 +133,7 @@ export const Modal: React.FC<ModalProps> = ({
           </footer>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

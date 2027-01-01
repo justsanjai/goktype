@@ -48,7 +48,7 @@ const StepBar: React.FC<{ parts: Part[]; index: number; done: number }> = ({ par
     {parts.map((p, i) => (
       <div key={i} className="overflow-hidden rounded-full bg-[var(--line)]" style={{ flex: `${Math.max(20, p.text.length)} 1 0` }}>
         <div
-          className="h-full rounded-full bg-[var(--good)] transition-[width] duration-200"
+          className="h-full rounded-full bg-[var(--text-color)] transition-[width] duration-200"
           style={{ width: `${i < index ? 100 : i > index ? 0 : done * 100}%` }}
         />
       </div>
@@ -176,7 +176,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
     if (!finished || !outcome) return;
     if (settings.soundPack === 'typewriter') soundPlayer.playBell(settings.soundVolume);
     if (outcome.score.stars === 3 || (lesson.kind === 'check' && outcome.score.stars > 0)) {
-      confetti({ particleCount: 90, spread: 75, origin: { y: 0.45 }, disableForReducedMotion: true });
+      confetti({ particleCount: 90, spread: 75, origin: { y: 0.45 }, colors: ['#17160f', '#1f4bff', '#ffffff'], disableForReducedMotion: true });
     }
     // Once per finish: later changes to sound settings should not replay it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -233,20 +233,20 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
   const done = finished ? 1 : lesson.seconds ? elapsed / 1000 / lesson.seconds : run.pos / run.text.length;
 
   return (
-    <main className="relative z-10 flex h-dvh min-h-[30rem] flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[var(--line)] bg-[var(--sub-alt-color)] px-2 sm:px-5">
+    <main className="flex h-dvh min-h-[30rem] flex-col">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[var(--line)] px-2 sm:px-5">
         <Link
           href="/"
           aria-label="Back to all lessons"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[var(--sub-color)] hover:bg-[var(--main-soft)] hover:text-[var(--text-color)]"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[var(--sub-color)] hover:bg-[var(--line)] hover:text-[var(--text-color)]"
         >
           <ArrowLeft className="h-5 w-5" />
         </Link>
-        <h1 className="min-w-0 flex-1 truncate text-[15px] font-medium sm:text-base">
+        <h1 className="min-w-0 flex-1 truncate text-base font-bold sm:text-lg">
           {lesson.number > 0 && `${lesson.number}. `}
           {lesson.title}
           {lesson.lang && lesson.lang !== lesson.title && (
-            <span className="ml-2 hidden text-sm text-[var(--sub-color)] sm:inline">{lesson.lang}</span>
+            <span className="ml-2 hidden text-[15px] font-normal text-[var(--sub-color)] sm:inline">{lesson.lang}</span>
           )}
         </h1>
         <div className="flex items-center">
@@ -304,7 +304,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
                 </p>
               ) : (
                 steps.length > 1 && (
-                  <p className="text-lg font-semibold" aria-live="polite">
+                  <p className="text-lg font-bold" aria-live="polite">
                     <span className="font-normal text-[var(--sub-color)]">
                       Step {step + 1} of {steps.length}
                     </span>{' '}
@@ -312,7 +312,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
                   </p>
                 )
               )}
-              <p className="max-w-2xl text-sm text-[var(--sub-color)] sm:text-[15px]">
+              <p className="max-w-2xl text-[15px] text-[var(--sub-color)] sm:text-base">
                 {capsLock && target !== target?.toUpperCase() ? (
                   <strong className="text-[var(--error-color)]">Caps Lock is on. Turn it off to continue.</strong>
                 ) : (
@@ -345,7 +345,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
         </div>
       )}
 
-      <footer className="flex h-12 shrink-0 items-center justify-center border-t border-[var(--line)] bg-[var(--sub-alt-color)] px-6">
+      <footer className="flex h-12 shrink-0 items-center justify-center border-t border-[var(--line)] px-6">
         <StepBar parts={steps} index={step} done={done} />
       </footer>
     </main>

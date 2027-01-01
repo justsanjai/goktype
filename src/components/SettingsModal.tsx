@@ -45,8 +45,8 @@ const Section: React.FC<{ icon: React.ReactNode; title: string; children: React.
   children,
 }) => (
   <section className="flex flex-col gap-3 py-5 border-t border-[var(--line)] first:border-t-0 first:pt-1">
-    <h3 className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--sub-color)]">
-      <span className="text-[var(--main-color)]">{icon}</span>
+    <h3 className="flex items-center gap-2 text-lg font-bold">
+      {icon}
       {title}
     </h3>
     {children}
@@ -67,12 +67,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, s
       icon={<Sliders className="w-5 h-5" />}
       footer={
         <>
-          <span className="font-mono text-[11px] text-[var(--sub-color)]">
-            Saved automatically · <span className="kbd">esc</span> to close
+          <span className="text-[13px] text-[var(--sub-color)]">
+            Saved as you go. <span className="kbd">esc</span> closes this.
           </span>
           <button
             onClick={onClose}
-            className="rounded-xl bg-[var(--main-color)] px-5 py-2 text-sm font-semibold text-[var(--bg-color)] transition-all duration-200 hover:brightness-110 active:scale-95"
+            className="btn-primary"
           >
             Done
           </button>
@@ -107,7 +107,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, s
                     <Check className="w-3 h-3" strokeWidth={3} />
                   </span>
                 </div>
-                <span className="block truncate text-[11px] font-medium" style={{ color: t.subColor }}>
+                <span className="block truncate text-[13px] font-medium" style={{ color: t.textColor }}>
                   {t.name}
                 </span>
               </button>
@@ -170,7 +170,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, s
                 }`}
               >
                 <span className="text-sm font-semibold">{s.label}</span>
-                <span className="font-mono text-[10px] text-[var(--sub-color)]">{s.hint}</span>
+                <span className="text-[13px] text-[var(--sub-color)]">{s.hint}</span>
               </button>
             );
           })}
@@ -182,8 +182,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, s
           }`}
         >
           <div className="overflow-hidden">
-            <div className="mt-1 flex items-center gap-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
-              <span className="font-mono text-xs text-[var(--sub-color)] w-24 shrink-0">
+            <div className="mt-1 flex items-center gap-4 rounded-2xl bg-[var(--surface)] px-4 py-3">
+              <span className="text-sm text-[var(--sub-color)] w-24 shrink-0">
                 volume <span className="text-[var(--text-color)] tabular-nums">{Math.round(settings.soundVolume * 100)}%</span>
               </span>
               <input
@@ -214,13 +214,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, s
               <button
                 key={c.id}
                 onClick={() => onUpdateSettings((prev) => ({ ...prev, caretStyle: c.id }))}
-                className={`flex flex-col items-center gap-2 rounded-2xl border py-3 text-xs transition-all duration-200 active:scale-[0.97] ${
+                className={`flex flex-col items-center gap-2 rounded-2xl border py-3 text-sm transition-all duration-200 active:scale-[0.97] ${
                   selected
                     ? 'border-[var(--main-color)]/50 bg-[var(--main-soft)] text-[var(--main-color)]'
                     : 'border-[var(--line)] bg-[var(--surface)] text-[var(--sub-color)] hover:text-[var(--text-color)] hover:border-[var(--line-strong)]'
                 }`}
               >
-                <span className="flex items-center h-5 font-mono text-[var(--text-color)]">
+                <span className="flex items-center h-5 text-[var(--text-color)]">
                   g{c.preview}
                 </span>
                 {c.id}

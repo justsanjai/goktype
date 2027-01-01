@@ -1,122 +1,39 @@
-'use client';
+import React from 'react';
 
-import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, Keyboard, BookOpen, Award, Sparkles, HelpCircle } from 'lucide-react';
+const Key: React.FC<{ children: React.ReactNode }> = ({ children }) => <span className="kbd">{children}</span>;
 
-export const SEOContent: React.FC = () => {
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  return (
-    <section
-      aria-label="About GokType Touch Typing Practice and SEO Guide"
-      className="w-full max-w-4xl mt-12 mb-8 px-4 font-mono select-none"
-    >
-      {/* Toggle button */}
-      <div className="flex justify-center mb-4">
-        <button
-          onClick={() => setIsExpanded((prev) => !prev)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--surface)] border border-[var(--line)] text-xs text-[var(--sub-color)] hover:text-[var(--text-color)] hover:border-[var(--main-color)]/30 transition-all"
-          aria-expanded={isExpanded}
-        >
-          <BookOpen className="w-3.5 h-3.5 text-[var(--main-color)]" />
-          <span>{isExpanded ? 'Hide Touch Typing Guide & FAQs' : 'Touch Typing Guide, WPM Formula & FAQs'}</span>
-          {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-        </button>
+/** What the test measures, under the test itself. */
+export const SEOContent: React.FC = () => (
+  <section aria-labelledby="about-test" className="wrap border-t-2 border-[var(--text-color)] py-12">
+    <h2 id="about-test" className="section-title">
+      About the test
+    </h2>
+    <div className="mt-7 grid gap-x-12 gap-y-8 leading-relaxed text-[var(--sub-color)] md:grid-cols-3">
+      <div>
+        <h3 className="mb-1.5 text-lg font-bold text-[var(--text-color)]">How speed is worked out</h3>
+        <p>
+          A word counts as five characters, spaces included. Words a minute is the correct characters divided by five, for
+          each minute of typing. Raw speed counts the wrong ones too.
+        </p>
       </div>
-
-      {/* Crawlable content */}
-      <div
-        className={`transition-all duration-500 overflow-hidden text-xs leading-relaxed text-[var(--sub-color)] ${
-          isExpanded ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0 pointer-events-none'
-        }`}
-      >
-        <div className="p-6 rounded-3xl bg-[var(--surface)] border border-[var(--line)] space-y-6">
-          {/* Main H1 & Intro */}
-          <div>
-            <h1 className="text-base font-bold text-[var(--text-color)] mb-2 flex items-center gap-2">
-              <Keyboard className="w-4 h-4 text-[var(--main-color)]" />
-              GokType — The Minimalist Online Speed Typing Test & Touch Typing Trainer
-            </h1>
-            <p>
-              Welcome to <strong className="text-[var(--text-color)]">GokType</strong> (hosted at{' '}
-              <a href="https://typing.gokgok.in" className="text-[var(--main-color)] underline">
-                typing.gokgok.in
-              </a>
-              ), an open-source, client-side typing tutor inspired by Monkeytype. Designed
-              for programmers, writers, students, and competitive typists, GokType helps you reach 100+
-              WPM through tactile audio feedback and real-time finger position guidance.
-            </p>
-          </div>
-
-          {/* Grid of Key Features */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-[var(--bg-color)]/60 border border-[var(--line)]">
-              <h2 className="text-sm font-bold text-[var(--text-color)] mb-1 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[var(--main-color)]" />
-                Minimalist Distraction-Free Flow
-              </h2>
-              <p className="text-[11px]">
-                Focus purely on your rhythm and muscle memory. GokType features a minimal
-                interface with smooth caret transitions, instantaneous live WPM pacing, and automatic 
-                line scrolling designed for maximum concentration.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[var(--bg-color)]/60 border border-[var(--line)]">
-              <h2 className="text-sm font-bold text-[var(--text-color)] mb-1 flex items-center gap-1.5">
-                <Award className="w-3.5 h-3.5 text-[var(--main-color)]" />
-                Authentic Mechanical Switch Audio
-              </h2>
-              <p className="text-[11px]">
-                Enjoy zero-latency procedural Web Audio synthesis modeled after Cherry MX Blue, Cherry
-                MX Brown, Holy Panda (Thock), vintage typewriters, bubble pops, and retro 8-bit beeps.
-                Real physical bottom-out spacebar acoustics and error feedback make every session
-                satisfying.
-              </p>
-            </div>
-          </div>
-
-          {/* How WPM is Calculated */}
-          <div>
-            <h2 className="text-sm font-bold text-[var(--text-color)] mb-1">
-              How is WPM (Words Per Minute) Calculated?
-            </h2>
-            <p className="text-[11px]">
-              Standard typing tests define a single &quot;word&quot; as 5 keystrokes (including spaces
-              and punctuation). The official mathematical formula used by GokType is:
-            </p>
-            <div className="my-2 p-3 rounded-xl bg-[var(--bg-color)] border border-[var(--line)] font-mono text-[11px] text-[var(--main-color)]">
-              WPM = (All Correct Characters ÷ 5) ÷ (Time Elapsed in Seconds ÷ 60)
-            </div>
-            <p className="text-[11px]">
-              <strong>Raw WPM</strong> includes all keystrokes typed (both correct and errors), while
-              <strong> Net WPM</strong> only counts validated correct characters.
-            </p>
-          </div>
-
-          {/* Touch Typing FAQs */}
-          <div>
-            <h2 className="text-sm font-bold text-[var(--text-color)] mb-2 flex items-center gap-1.5">
-              <HelpCircle className="w-3.5 h-3.5 text-[var(--main-color)]" />
-              Frequently Asked Questions (FAQs)
-            </h2>
-            <div className="space-y-3 text-[11px]">
-              <div>
-                <strong className="text-[var(--text-color)] block">What is the average typing speed?</strong>
-                <span>The average typist types at 40 WPM. Professional typists, coders, and gamers typically average between 70 to 120+ WPM with 95%+ accuracy.</span>
-              </div>
-              <div>
-                <strong className="text-[var(--text-color)] block">Is GokType 100% private and offline?</strong>
-                <span>Yes! All user data, test history, personal bests, and custom settings are stored strictly in your browser via HTML5 LocalStorage. No user data ever leaves your device.</span>
-              </div>
-              <div>
-                <strong className="text-[var(--text-color)] block">What are the home row keys?</strong>
-                <span>Place your left hand fingers on A, S, D, F and your right hand fingers on J, K, L, ;. The physical tactile bumps on F and J help position your index fingers without looking.</span>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div>
+        <h3 className="mb-1.5 text-lg font-bold text-[var(--text-color)]">Useful keys</h3>
+        <ul className="flex flex-col gap-2">
+          <li>
+            <Key>tab</Key> starts a new test
+          </li>
+          <li>
+            <Key>esc</Key> resets this one
+          </li>
+          <li>
+            <Key>ctrl</Key> <Key>⌫</Key> deletes a word
+          </li>
+        </ul>
       </div>
-    </section>
-  );
-};
+      <div>
+        <h3 className="mb-1.5 text-lg font-bold text-[var(--text-color)]">Where results are kept</h3>
+        <p>Your results, best scores and settings stay in this browser. There is no account and nothing is uploaded.</p>
+      </div>
+    </div>
+  </section>
+);

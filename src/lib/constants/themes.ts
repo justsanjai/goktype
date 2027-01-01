@@ -3,28 +3,33 @@ import { Theme, ThemeId } from '@/types';
 export const THEMES: Theme[] = [
   {
     id: 'daylight',
-    name: 'Daylight',
+    name: 'Goktype',
     scheme: 'light',
-    bg: '#f3f4f7',
-    mainColor: '#2457e6',
-    caretColor: '#2457e6',
-    subColor: '#626a79',
+    bg: '#ffffff',
+    mainColor: '#1f4bff',
+    caretColor: '#1f4bff',
+    subColor: '#5e5c52',
     subAltColor: '#ffffff',
-    textColor: '#1b1f2a',
+    textColor: '#17160f',
     errorColor: '#d3263c',
     errorExtraColor: '#9c1c2d',
+    field: '#ffd21e',
+    fieldInk: '#17160f',
+    fieldKey: '#fffdf4',
   },
   {
     id: 'gok',
-    name: 'GokType Signature',
-    bg: '#0b0c10',
-    mainColor: '#ffb020',
-    caretColor: '#ffb020',
-    subColor: '#7d8596',
-    subAltColor: '#14161c',
-    textColor: '#eceef2',
-    errorColor: '#ff5d6c',
-    errorExtraColor: '#a12a37',
+    name: 'Goktype Night',
+    bg: '#141310',
+    mainColor: '#7f9bff',
+    caretColor: '#7f9bff',
+    subColor: '#a19e90',
+    subAltColor: '#211f1a',
+    textColor: '#f4f1e4',
+    errorColor: '#ff6b78',
+    errorExtraColor: '#b53a47',
+    field: '#211f1a',
+    fieldInk: '#ffd21e',
   },
   {
     id: 'serika_dark',
@@ -201,6 +206,9 @@ export const getThemeById = (id: ThemeId): Theme => {
 };
 
 const THEME_VARS: [keyof Theme, string][] = [
+  ['field', '--field'],
+  ['fieldInk', '--field-ink'],
+  ['fieldKey', '--field-key'],
   ['bg', '--bg-color'],
   ['mainColor', '--main-color'],
   ['caretColor', '--caret-color'],
@@ -211,15 +219,23 @@ const THEME_VARS: [keyof Theme, string][] = [
   ['errorExtraColor', '--error-extra-color'],
 ];
 
+const withField = (t: Theme): Theme => ({
+  field: t.subAltColor,
+  fieldInk: t.textColor,
+  fieldKey: t.field ?? t.subAltColor,
+  ...t,
+});
+
 export const applyThemeToDom = (theme: Theme) => {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
+  const values = withField(theme);
   for (const [key, cssVar] of THEME_VARS) {
-    root.style.setProperty(cssVar, theme[key] as string);
+    root.style.setProperty(cssVar, values[key] as string);
   }
   root.style.colorScheme = theme.scheme ?? 'dark';
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme.bg);
+  if (meta) meta.setAttribute('content', values.field!);
 };
 
 /**
@@ -229,7 +245,7 @@ export const applyThemeToDom = (theme: Theme) => {
 export const getThemeBootScript = (storageKey: string): string => {
   const map: Record<string, Record<string, string>> = {};
   for (const t of THEMES) {
-    map[t.id] = Object.fromEntries(THEME_VARS.map(([k, v]) => [v, t[k] as string]));
+    map[t.id] = Object.fromEntries(THEME_VARS.map(([k, v]) => [v, withField(t)[k] as string]));
     map[t.id]['color-scheme'] = t.scheme ?? 'dark';
   }
   return `(function(){try{var m=${JSON.stringify(map)};var s=JSON.parse(localStorage.getItem(${JSON.stringify(

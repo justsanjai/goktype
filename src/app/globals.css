@@ -15,31 +15,58 @@
    theme gets the same depth, glows and surfaces for free.
    ───────────────────────────────────────────────────────────── */
 :root {
-  --bg-color: #f3f4f7;
-  --main-color: #2457e6;
-  --caret-color: #2457e6;
-  --sub-color: #626a79;
+  --bg-color: #ffffff;
+  --main-color: #1f4bff;
+  --caret-color: #1f4bff;
+  --sub-color: #5e5c52;
   --sub-alt-color: #ffffff;
-  --text-color: #1b1f2a;
+  --text-color: #17160f;
   --error-color: #d3263c;
   --error-extra-color: #9c1c2d;
+  --field: #ffd21e;
+  --field-ink: #17160f;
+  --field-key: #fffdf4;
 
-  /* Fixed in every theme: the amber keycap and stars, and the green of finished work. */
-  --brand: #ffb020;
-  --good: #12a672;
+  /* Fixed in every theme. A key turns yellow once it is done. */
+  --brand: #ffd21e;
+  --brand-deep: #dfae00;
+  --brand-ink: #17160f;
 
-  --surface: color-mix(in oklab, var(--sub-alt-color) 70%, transparent);
-  --surface-strong: color-mix(in oklab, var(--sub-alt-color) 92%, var(--text-color) 3%);
-  --line: color-mix(in oklab, var(--sub-color) 18%, transparent);
-  --line-strong: color-mix(in oklab, var(--sub-color) 32%, transparent);
-  --glow: color-mix(in oklab, var(--main-color) 22%, transparent);
-  --main-soft: color-mix(in oklab, var(--main-color) 12%, transparent);
+  /* Text on the main colour. Not redefined inside .field. */
+  --on-main: var(--bg-color);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
   color-scheme: light;
+}
+
+/* A flat block of brand colour. Everything inside takes its colours from the block. */
+.field {
+  --bg-color: var(--field);
+  --text-color: var(--field-ink);
+  --sub-color: color-mix(in oklab, var(--field-ink) 82%, var(--field));
+  --sub-alt-color: color-mix(in oklab, var(--field-ink) 7%, var(--field));
+  background: var(--field);
+  --star: var(--field-ink);
+  color: var(--field-ink);
+}
+
+/* Shades worked out from the colours above, again for each block. */
+:root,
+.field {
+  --surface: color-mix(in oklab, var(--text-color) 4%, var(--bg-color));
+  --surface-strong: color-mix(in oklab, var(--sub-alt-color) 92%, var(--text-color) 3%);
+  --line: color-mix(in oklab, var(--text-color) 14%, transparent);
+  --line-strong: color-mix(in oklab, var(--text-color) 28%, transparent);
+  --glow: color-mix(in oklab, var(--main-color) 22%, transparent);
+  --main-soft: color-mix(in oklab, var(--main-color) 12%, transparent);
+}
+
+.wrap {
+  width: min(100% - 2.5rem, 76rem);
+  margin-inline: auto;
 }
 
 * {
@@ -72,48 +99,6 @@ a,
   outline: 2px solid var(--main-color);
   outline-offset: 2px;
   border-radius: 10px;
-}
-
-/* ── Ambient backdrop: soft accent aurora + film grain ── */
-.ambient {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
-}
-
-.ambient::before {
-  content: '';
-  position: absolute;
-  width: 80vmax;
-  height: 80vmax;
-  left: 50%;
-  top: -55vmax;
-  transform: translateX(-50%);
-  background: radial-gradient(closest-side, var(--glow), transparent 70%);
-  opacity: 0.55;
-  transition: opacity 1.2s var(--ease-out), transform 1.2s var(--ease-out);
-  animation: aurora 18s var(--ease-in-out) infinite alternate;
-}
-
-.ambient::after {
-  content: '';
-  position: absolute;
-  inset: -50%;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-  opacity: 0.035;
-  mix-blend-mode: overlay;
-}
-
-body[data-typing='true'] .ambient::before {
-  opacity: 0.18;
-  transform: translateX(-50%) scale(0.85);
-}
-
-@keyframes aurora {
-  0% { transform: translateX(-58%) scale(1); }
-  100% { transform: translateX(-42%) scale(1.12); }
 }
 
 /* ── Focus mode: chrome recedes while typing ── */
@@ -186,16 +171,6 @@ body[data-typing='true'] .chrome-down {
 
 .letter-incorrect {
   color: var(--error-color);
-  text-shadow: 0 0 14px color-mix(in oklab, var(--error-color) 45%, transparent);
-}
-
-.letter-pop {
-  animation: letter-pop 0.18s var(--ease-out);
-}
-
-@keyframes letter-pop {
-  0% { transform: translateY(-2px); opacity: 0.6; }
-  100% { transform: translateY(0); opacity: 1; }
 }
 
 .word-error {
@@ -295,36 +270,6 @@ body[data-typing='true'] .chrome-down {
   animation: fade-in 1s var(--ease-out) 0.9s forwards;
 }
 
-/* ── PB shimmer ── */
-.shimmer-text {
-  background: linear-gradient(
-    100deg,
-    var(--main-color) 20%,
-    color-mix(in oklab, var(--main-color) 40%, white) 50%,
-    var(--main-color) 80%
-  );
-  background-size: 220% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: shimmer 2.8s linear infinite;
-}
-
-@keyframes shimmer {
-  0% { background-position: 120% center; }
-  100% { background-position: -120% center; }
-}
-
-/* ── Logo caret ── */
-@keyframes logo-caret {
-  0%, 50% { opacity: 1; }
-  51%, 100% { opacity: 0.15; }
-}
-
-.logo-caret {
-  animation: logo-caret 1.2s steps(1) infinite;
-}
-
 /* ── Progress bar ── */
 .progress-track {
   position: fixed;
@@ -339,19 +284,8 @@ body[data-typing='true'] .chrome-down {
 .progress-fill {
   height: 100%;
   background: var(--main-color);
-  box-shadow: 0 0 12px var(--main-color);
   transform-origin: left center;
   transition: transform 1s linear, opacity 0.4s ease;
-}
-
-/* ── Toast ── */
-@keyframes toast-in {
-  0% { opacity: 0; transform: translate(-50%, 12px) scale(0.96); }
-  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-}
-
-.toast {
-  animation: toast-in 0.35s var(--ease-spring) both;
 }
 
 /* ── Kbd ── */
@@ -439,9 +373,9 @@ input[type='range']::-moz-range-thumb {
 }
 
 .kb-case {
-  fill: color-mix(in oklab, var(--sub-color) 9%, var(--bg-color));
-  stroke: var(--line-strong);
+  fill: color-mix(in oklab, var(--text-color) 9%, var(--bg-color));
 }
+
 
 .kb-key {
   fill: var(--sub-alt-color);
@@ -449,7 +383,12 @@ input[type='range']::-moz-range-thumb {
   transition: fill 0.08s linear;
 }
 
+.field .kb-case { fill: var(--field-ink); }
+.field .kb-key:not([data-active]) { fill: var(--field-key); }
+.field .kb-key { stroke: none; }
+
 .kb-key[data-active] {
+  transition: none;
   fill: var(--main-color);
   stroke: var(--main-color);
 }
@@ -480,14 +419,14 @@ input[type='range']::-moz-range-thumb {
 
 .kb-label-half { font-size: 17px; }
 .kb-label-small { font-size: 15px; }
-.kb-label[data-active] { fill: var(--bg-color); font-weight: 600; }
+.kb-label[data-active] { fill: var(--on-main); font-weight: 600; }
 
 .kb-flash {
   opacity: 0;
   animation: key-flash 0.32s ease-out;
 }
 
-.kb-flash[data-ok='true'] { fill: var(--good); }
+.kb-flash[data-ok='true'] { fill: var(--brand); }
 .kb-flash[data-ok='false'] { fill: var(--error-color); }
 
 @keyframes key-flash {
@@ -523,13 +462,13 @@ input[type='range']::-moz-range-thumb {
 .tile[data-state='now'] {
   border: 2px solid var(--main-color);
   background: var(--main-color);
-  color: var(--bg-color);
+  color: var(--on-main);
 }
 
 .tile[data-state='done'] {
-  color: var(--good);
-  border-color: color-mix(in oklab, var(--good) 45%, transparent);
-  background: color-mix(in oklab, var(--good) 9%, var(--sub-alt-color));
+  color: var(--brand-ink);
+  border-color: var(--brand-deep);
+  background: var(--brand);
 }
 
 .tile[data-state='missed'] {
@@ -550,50 +489,84 @@ input[type='range']::-moz-range-thumb {
 .glyph[data-state='missed'] { color: var(--error-color); }
 .glyph[data-state='missed'][data-space] { background: color-mix(in oklab, var(--error-color) 22%, transparent); }
 
-.glyph[data-state='now'] { color: var(--bg-color); background: var(--main-color); }
+.glyph[data-state='now'] { color: var(--on-main); background: var(--main-color); }
 .glyph[data-wrong] { background: var(--error-color); }
 
 /* Where the goal speed would be by now. */
-.glyph[data-pace] { box-shadow: inset 0 -0.18em 0 var(--brand); }
+.glyph[data-pace] { box-shadow: inset 0 -0.18em 0 #f5a300; }
 
-/* ── Course map keycaps ── */
+/* ── Keycaps: a skirt with a smaller, lighter top face ── */
 .cap {
+  --skirt: color-mix(in oklab, var(--text-color) 16%, var(--bg-color));
+  --face: var(--sub-alt-color);
   position: relative;
   display: grid;
   place-items: center;
   width: 100%;
-  height: 4.25rem;
-  border-radius: 14px;
-  border: 1px solid var(--line-strong);
-  background: var(--sub-alt-color);
-  box-shadow: 0 5px 0 color-mix(in oklab, var(--sub-color) 30%, var(--bg-color));
+  height: 4.75rem;
+  padding-bottom: 5px;
+  border-radius: 12px;
+  background: var(--skirt);
+  color: var(--text-color);
   font-family: var(--font-mono-face), ui-monospace, monospace;
-  font-size: 1.35rem;
-  transition: transform 0.12s var(--ease-out), box-shadow 0.12s var(--ease-out);
+  font-size: 1.3rem;
+  isolation: isolate;
+  transition: transform 0.1s var(--ease-out);
 }
 
-a:hover > .cap { transform: translateY(2px); box-shadow: 0 3px 0 color-mix(in oklab, var(--sub-color) 30%, var(--bg-color)); }
-a:active > .cap { transform: translateY(5px); box-shadow: none; }
-
-.cap[data-state='done'] {
-  color: var(--good);
-  border-color: color-mix(in oklab, var(--good) 50%, transparent);
-  background: color-mix(in oklab, var(--good) 9%, var(--sub-alt-color));
+.cap::before {
+  content: '';
+  position: absolute;
+  inset: 3px 6px 10px;
+  z-index: -1;
+  border-radius: 9px;
+  background: var(--face);
 }
 
+a:hover > .cap,
+a:hover .cap { transform: translateY(2px); }
+a:active > .cap { transform: translateY(4px); }
+
+.cap[data-state='done'] { --skirt: var(--brand-deep); --face: var(--brand); color: var(--brand-ink); }
 .cap[data-state='current'] {
-  color: var(--bg-color);
-  border-color: var(--main-color);
-  background: var(--main-color);
-  --sub-color: color-mix(in oklab, var(--main-color) 60%, black);
+  --skirt: color-mix(in oklab, var(--main-color) 72%, black);
+  --face: var(--main-color);
+  color: var(--on-main);
+}
+.cap[data-state='locked'] {
+  --skirt: color-mix(in oklab, var(--text-color) 7%, var(--bg-color));
+  --face: color-mix(in oklab, var(--text-color) 3%, var(--bg-color));
+  color: var(--sub-color);
 }
 
-.cap[data-state='locked'] {
-  color: var(--sub-color);
-  background: transparent;
-  box-shadow: none;
-  border-style: dashed;
+/* One small key per lesson, for a stage that is folded up. */
+.mini { width: 0.8rem; height: 0.8rem; border-radius: 4px; background: color-mix(in oklab, var(--text-color) 12%, var(--bg-color)); }
+.mini[data-state='done'] { background: var(--brand); box-shadow: inset 0 0 0 1px var(--brand-deep); }
+.mini[data-state='current'] { background: var(--main-color); }
+
+/* ── Navigation: the page you are on gets the small bar found on F and J ── */
+.nav-link { position: relative; border-radius: 10px; padding: 0.5rem 0.8rem; font-weight: 600; color: var(--sub-color); }
+.nav-link:hover,
+.nav-link[aria-current] { color: var(--text-color); }
+.nav-link[aria-current]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 1.1rem;
+  height: 4px;
+  margin-left: -0.55rem;
+  border-radius: 2px;
+  background: currentColor;
 }
+
+/* ── Home ── */
+.hero { overflow: hidden; }
+.hero .hands { mask-image: none; }
+.hero h1 { font-size: clamp(2.75rem, 5.6vw, 5rem); font-weight: 800; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
+
+.page-title { font-size: clamp(2.5rem, 5.2vw, 4.25rem); font-weight: 800; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
+.section-title { font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
 
 .star-in { animation: star-in 0.5s var(--ease-spring) backwards; }
 
@@ -623,17 +596,19 @@ a:active > .cap { transform: translateY(5px); box-shadow: none; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
   border-radius: 12px;
-  padding: 0.65rem 1.1rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-  transition: filter 0.15s, background-color 0.15s, transform 0.1s;
+  padding: 0.6rem 1.15rem;
+  font-size: 1rem;
+  font-weight: 700;
+  transition: background-color 0.15s, transform 0.1s;
 }
 
-.btn-primary { background: var(--main-color); color: var(--bg-color); }
-.btn-primary:hover { filter: brightness(1.08); }
-.btn-quiet { border: 1px solid var(--line-strong); background: var(--sub-alt-color); color: var(--text-color); }
-.btn-quiet:hover { background: var(--main-soft); }
+.btn-primary { background: var(--text-color); color: var(--bg-color); }
+.btn-primary:hover { background: color-mix(in oklab, var(--text-color) 84%, var(--bg-color)); }
+.btn-quiet { box-shadow: inset 0 0 0 2px var(--text-color); color: var(--text-color); }
+.btn-quiet:hover { background: color-mix(in oklab, var(--text-color) 9%, transparent); }
 .btn-primary:active,
 .btn-quiet:active { transform: translateY(1px); }
 }

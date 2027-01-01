@@ -107,7 +107,8 @@ interface Hand {
 export interface Hands {
   aim(keys: Key[], lit?: Key[]): void;
   press(code: string): void;
-  style(accent: string, tone: SkinTone): void;
+  /** `solid` hands hide the keys under them. */
+  style(accent: string, tone: SkinTone, solid?: boolean): void;
   resize(): void;
   dispose(): void;
 }
@@ -197,6 +198,7 @@ export async function createHands(canvas: HTMLCanvasElement, view: View): Promis
   });
 
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let opaque = false;
   const inverse = new Matrix4();
   const local = new Vector3();
   const aimAt = new Vector3();
@@ -259,7 +261,7 @@ export async function createHands(canvas: HTMLCanvasElement, view: View): Promis
       };
       h.uniforms.uTint.value = h.uniforms.uTint.value.map((t, i) => ease(t, lit.has(`${h.right}${i}`) ? 1 : 0, 22));
       const busy = h.goal.active >= 0 || [...lit].some((k) => k.startsWith(String(h.right)));
-      h.uniforms.uOpacity.value = ease(h.uniforms.uOpacity.value, busy ? ACTIVE_OPACITY : IDLE_OPACITY, 9);
+      h.uniforms.uOpacity.value = ease(h.uniforms.uOpacity.value, opaque ? 1 : busy ? ACTIVE_OPACITY : IDLE_OPACITY, 9);
     }
     renderer.render(scene, camera);
     if (!ready) {
@@ -310,10 +312,12 @@ export async function createHands(canvas: HTMLCanvasElement, view: View): Promis
       h.presses[digitOf(key.finger)] = { at: landing(key).setZ(PRESS), until: performance.now() + PRESS_MS };
       wake();
     },
-    style(accent, tone) {
+    style(accent, tone, solid = false) {
+      opaque = solid;
       for (const h of hands) {
         h.uniforms.uAccent.value = new Color(accent);
         h.uniforms.uSkin.value = new Color(SKIN_TONES[tone]);
+        if (solid) h.uniforms.uOpacity.value = 1;
       }
       wake();
     },

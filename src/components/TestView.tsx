@@ -119,7 +119,8 @@ export function TestView() {
   const viewKey = activeView === 'profile' ? 'profile' : activeResult ? `result-${activeResult.id}` : 'test';
 
   return (
-    <main className="relative z-10 min-h-screen flex flex-col items-center" data-ready={isClientLoaded}>
+    <main className="flex min-h-screen flex-col" data-ready={isClientLoaded}>
+      <h1 className="sr-only">Typing speed test</h1>
       <Header>
         <NavButton label="Personal bests" onClick={() => setIsLeaderboardOpen(true)}>
           <Trophy className="w-[18px] h-[18px]" />
@@ -132,7 +133,7 @@ export function TestView() {
         </NavButton>
       </Header>
 
-      <div className="w-full max-w-6xl flex flex-col items-center justify-center flex-1 px-5 sm:px-8 py-10 min-h-[70vh]">
+      <div className="wrap flex min-h-[70vh] flex-1 flex-col items-center justify-center py-10">
         <div key={viewKey} className="w-full flex flex-col items-center view-enter">
           {activeView === 'profile' ? (
             <ProfileView
@@ -186,13 +187,13 @@ export function TestView() {
       </div>
 
       {activeView === 'test' && !activeResult && (
-        <div className="chrome chrome-down w-full flex justify-center">
+        <div className="chrome chrome-down">
           <SEOContent />
         </div>
       )}
 
-      <div className="chrome chrome-down w-full flex justify-center">
-        <Footer shortcuts />
+      <div className="chrome chrome-down">
+        <Footer />
       </div>
 
       <StatsModal isOpen={isStatsOpen} onClose={() => setIsStatsOpen(false)} />

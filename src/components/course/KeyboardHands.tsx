@@ -22,6 +22,8 @@ interface KeyboardHandsProps {
   showHands?: boolean;
   /** Repeatedly reach from the home key to the target, to teach the movement. */
   demo?: boolean;
+  /** Hands that hide the keys under them, for showing rather than teaching. */
+  solid?: boolean;
   /** Largest height to take, as a CSS length. */
   maxHeight?: string;
   className?: string;
@@ -89,10 +91,11 @@ function KeyLabel({ k, known, held, active }: { k: Key; known: string; held: boo
 }
 
 /** The two hands, drawn in 3D on a clear canvas that lines up with the keys underneath. */
-const HandsLayer: React.FC<{ target: string | null; lastPress?: KeyPress | null; demo: boolean }> = ({
+const HandsLayer: React.FC<{ target: string | null; lastPress?: KeyPress | null; demo: boolean; solid: boolean }> = ({
   target,
   lastPress,
   demo,
+  solid,
 }) => {
   const { theme, skinTone } = useSettings();
   const hostRef = useRef<HTMLDivElement>(null);
@@ -153,8 +156,8 @@ const HandsLayer: React.FC<{ target: string | null; lastPress?: KeyPress | null;
   }, []);
 
   useEffect(() => {
-    hands?.style(getComputedStyle(document.documentElement).getPropertyValue('--main-color').trim(), skinTone);
-  }, [hands, theme, skinTone]);
+    hands?.style(getComputedStyle(document.documentElement).getPropertyValue('--main-color').trim(), skinTone, solid);
+  }, [hands, theme, skinTone, solid]);
 
   // Before the next aim, so that a finger pushes its key down before it moves on.
   useEffect(() => {
@@ -187,6 +190,7 @@ export const KeyboardHands: React.FC<KeyboardHandsProps> = ({
   showKeyboard = true,
   showHands = true,
   demo = false,
+  solid = false,
   maxHeight,
   className = '',
 }) => {
@@ -235,7 +239,7 @@ export const KeyboardHands: React.FC<KeyboardHandsProps> = ({
           ))}
         </svg>
       )}
-      {showHands && <HandsLayer target={target} lastPress={lastPress} demo={demo} />}
+      {showHands && <HandsLayer target={target} lastPress={lastPress} demo={demo} solid={solid} />}
       {/* Above the hands, so the key to press is never hidden by a finger. */}
       {showKeyboard && (
         <svg {...svg}>
