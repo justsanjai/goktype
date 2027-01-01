@@ -81,6 +81,38 @@ export function scoreRuns(runs: Run[], goalWpm: number, timedSeconds?: number): 
   return { accuracy, wpm, stars, seconds: Math.round(ms / 1000) };
 }
 
+export interface WordSpeeds {
+  /** Slower than the average, slowest first. */
+  slowest: { word: string; wpm: number }[];
+  /** Words a minute over every word that was counted. */
+  average: number;
+}
+
+/** How fast each word went, for words of three letters or more that were typed without a mistake. */
+export function wordSpeeds(runs: Run[], limit = 6): WordSpeeds {
+  const words = new Map<string, { chars: number; ms: number }>();
+  for (const run of runs) {
+    for (const { 0: word, index } of run.text.slice(0, run.pos).matchAll(/\S{3,20}(?!\S)/g)) {
+      // A longer token only matches from its middle on, and the first key of a run has no time of its own.
+      if (index === 0 || /\S/.test(run.text[index - 1])) continue;
+      const at = Array.from(word, (_, i) => index + i);
+      if (at.some((i) => run.missed.has(i) || !run.times[i])) continue;
+      const sum = words.get(word) ?? { chars: 0, ms: 0 };
+      words.set(word, { chars: sum.chars + word.length, ms: sum.ms + at.reduce((n, i) => n + run.times[i], 0) });
+    }
+  }
+  const wpm = ({ chars, ms }: { chars: number; ms: number }) => Math.round(chars / 5 / (ms / 60000));
+  const all = [...words.values()];
+  if (all.length < 6) return { slowest: [], average: 0 };
+  const average = wpm({ chars: all.reduce((n, w) => n + w.chars, 0), ms: all.reduce((n, w) => n + w.ms, 0) });
+  const slowest = [...words]
+    .map(([word, time]) => ({ word, wpm: wpm(time) }))
+    .filter((w) => w.wpm < average)
+    .sort((a, b) => a.wpm - b.wpm)
+    .slice(0, limit);
+  return { slowest, average };
+}
+
 const LOWER = /[a-z]/;
 
 /** The same counts for every two letters typed in a row. The time is how long the second one took. */

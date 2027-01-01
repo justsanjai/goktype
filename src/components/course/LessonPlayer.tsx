@@ -5,7 +5,7 @@ import Link from 'next/link';
 import confetti from 'canvas-confetti';
 import { Check, RotateCcw, X } from 'lucide-react';
 import type { Lesson } from '@/lib/course/curriculum';
-import { GOOD_ACCURACY, isDone, keyStats, pairStats, press, scoreRuns, startRun, type KeyStat, type Run, type Score } from '@/lib/course/engine';
+import { GOOD_ACCURACY, isDone, keyStats, pairStats, press, scoreRuns, startRun, wordSpeeds, type KeyStat, type Run, type Score, type WordSpeeds } from '@/lib/course/engine';
 import { charName, fingerLabel, strokeFor } from '@/lib/course/keyboard';
 import { fixPart, lessonParts, type Part } from '@/lib/course/parts';
 import { actionAfter, planStepFor, type Action } from '@/lib/course/plan';
@@ -101,6 +101,7 @@ export interface Verdict {
 export interface LessonOutcome {
   score: Score;
   keys: Record<string, KeyStat>;
+  words: WordSpeeds;
   next: Action;
   before: CourseProgress;
   /** Set by a check that has its own way of reading the result. */
@@ -204,6 +205,8 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat, ju
     setOutcome({
       score,
       keys: keyStats(...runs),
+      // Key drills are not words.
+      words: wordSpeeds(runs.filter((_, i) => !parts[i].tiles)),
       next: verdict?.next ?? lesson.then ?? actionAfter(before, after, lesson),
       before,
       verdict,

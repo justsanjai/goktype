@@ -100,11 +100,10 @@ export const OwnCodeView: React.FC = () => {
               }}
               placeholder="Paste your code here, or drop a file"
               aria-label="Code"
-              rows={14}
               spellCheck={false}
               autoCapitalize="off"
               autoCorrect="off"
-              className="field-box resize-y whitespace-pre py-3.5 font-mono text-sm leading-relaxed"
+              className="field-box h-[max(14rem,38dvh)] resize-y whitespace-pre py-3.5 font-mono text-sm leading-relaxed"
             />
             <div className="flex flex-wrap items-center gap-3">
               <button type="submit" className="btn-primary">

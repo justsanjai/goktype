@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ALL_CHARS, COURSE, LESSONS, STAGES, TOPIC_STAGES, lessonById } from '../src/lib/course/curriculum.ts';
-import { isDone, keyStats, pairStats, press, scoreRuns, startRun, type Run } from '../src/lib/course/engine.ts';
+import { isDone, keyStats, pairStats, press, scoreRuns, startRun, wordSpeeds, type Run } from '../src/lib/course/engine.ts';
 import { KEYS, reachOf, strokeFor } from '../src/lib/course/keyboard.ts';
 import { fixPart, layoutText, lessonParts, TILES, wordsFor } from '../src/lib/course/parts.ts';
 import { DAYS, actionAfter, nextStep, planStepFor } from '../src/lib/course/plan.ts';
@@ -179,6 +179,22 @@ test('pairs are timed within a word, and slow ones are practised first', () => {
   const { parts } = practiceLesson('pairs', { round: 0, pace: 30, goal: 60, weak: [], pairs: ['th'], known: ALL_CHARS });
   assert.match(parts![0].title, /slow one: "th"/);
   assert.equal(parts!.length, 4);
+});
+
+test('slow words are the clean ones below the average', () => {
+  const text = 'start const while return async await fetch missed a-token-far-too-long-to-count';
+  let run = startRun(text);
+  let now = 0;
+  for (const c of text) {
+    const slow = run.pos >= 12 && run.pos < 17;
+    now += slow ? 400 : 100;
+    if (run.pos === 45) run = press(run, '§', now);
+    run = press(run, c, now);
+  }
+  const { slowest, average } = wordSpeeds([run]);
+  assert.deepEqual(slowest, [{ word: 'while', wpm: 30 }]);
+  assert.ok(average > 60 && average < 120);
+  assert.deepEqual(wordSpeeds([typeAll('one two three', 100)]).slowest, [], 'too few words to compare');
 });
 
 test('a higher goal carries the plan on', () => {
