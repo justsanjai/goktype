@@ -95,32 +95,60 @@ const HandsLayer: React.FC<{ target: string | null; lastPress?: KeyPress | null;
   demo,
 }) => {
   const { theme, skinTone } = useSettings();
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const [hands, setHands] = useState<Hands | null>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current!;
-    let made: Hands | undefined;
-    let gone = false;
-    const sizer = new ResizeObserver(() => made?.resize());
-    // 3D code is large, so it loads after the page is usable.
-    import('@/lib/hands/scene')
-      .then(({ createHands }) =>
-        gone ? undefined : createHands(canvas, { left: -EDGE, right: 15 + EDGE, top: EDGE, bottom: -HANDS_BOTTOM })
-      )
-      .then((h) => {
-        if (!h) return;
-        if (gone) return h.dispose();
-        made = h;
-        sizer.observe(canvas);
-        setHands(h);
-      })
-      // Without WebGL the highlighted keys and the finger names still teach the lesson.
-      .catch((e) => console.warn('Hands could not be drawn', e));
+    const host = hostRef.current!;
+    let stop = () => {};
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let triesLeft = 3;
+
+    const start = () => {
+      // A new canvas each time. Next.js keeps left pages in memory and shows them again, and a canvas
+      // whose graphics context was released can never draw again: the browser shows a broken picture.
+      const canvas = document.createElement('canvas');
+      canvas.className = 'hands absolute inset-0 h-full w-full';
+      host.append(canvas);
+      let made: Hands | undefined;
+      let gone = false;
+      const sizer = new ResizeObserver(() => made?.resize());
+      // The browser can take the context away, for example after a graphics driver reset.
+      const onLost = () => {
+        stop();
+        if (triesLeft-- > 0) retry = setTimeout(start, 800);
+      };
+      canvas.addEventListener('webglcontextlost', onLost);
+      stop = () => {
+        gone = true;
+        canvas.removeEventListener('webglcontextlost', onLost);
+        sizer.disconnect();
+        made?.dispose();
+        canvas.remove();
+      };
+      // 3D code is large, so it loads after the page is usable.
+      import('@/lib/hands/scene')
+        .then(({ createHands }) =>
+          gone ? undefined : createHands(canvas, { left: -EDGE, right: 15 + EDGE, top: EDGE, bottom: -HANDS_BOTTOM })
+        )
+        .then((h) => {
+          if (!h) return;
+          if (gone) return h.dispose();
+          made = h;
+          sizer.observe(canvas);
+          setHands(h);
+        })
+        // Without WebGL the highlighted keys and the finger names still teach the lesson.
+        .catch((e) => {
+          canvas.remove();
+          console.warn('Hands could not be drawn', e);
+        });
+    };
+
+    start();
     return () => {
-      gone = true;
-      sizer.disconnect();
-      made?.dispose();
+      clearTimeout(retry);
+      stop();
     };
   }, []);
 
@@ -149,7 +177,7 @@ const HandsLayer: React.FC<{ target: string | null; lastPress?: KeyPress | null;
     return () => clearInterval(timer);
   }, [hands, target, demo]);
 
-  return <canvas ref={canvasRef} className="hands absolute inset-0 h-full w-full" aria-hidden="true" />;
+  return <div ref={hostRef} className="absolute inset-0" aria-hidden="true" />;
 };
 
 export const KeyboardHands: React.FC<KeyboardHandsProps> = ({
