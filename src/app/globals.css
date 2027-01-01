@@ -505,32 +505,26 @@ input[type='range']::-moz-range-thumb {
 .hands[data-ready] { opacity: 1; }
 
 /* ── Lesson text ── */
+/* Nothing here moves or changes size while typing: only colours change. */
 .tile {
-  position: relative;
   display: grid;
   place-items: center;
-  width: clamp(1.9rem, 8.4vw, 4.6rem);
-  aspect-ratio: 1;
-  border-radius: 10px;
-  border: 1px solid var(--line-strong);
+  width: clamp(2rem, 9.4vw, 4.4rem);
+  height: clamp(2.4rem, 11vw, 4.4rem);
+  border-radius: 12px;
+  border: 2px solid var(--line-strong);
   background: var(--sub-alt-color);
   font-family: var(--font-mono-face), ui-monospace, monospace;
-  font-size: clamp(1rem, 4vw, 2.1rem);
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  font-size: clamp(1.1rem, 5vw, 2.1rem);
 }
 
-.tile::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -11px;
-  height: 3px;
-  border-radius: 3px;
+.tile[data-space] { border-style: dashed; background: transparent; color: var(--sub-color); }
+
+.tile[data-state='now'] {
+  border: 2px solid var(--main-color);
   background: var(--main-color);
-  transform: scaleX(0);
-  transition: transform 0.16s var(--ease-out);
+  color: var(--bg-color);
 }
-
-.tile[data-state='now']::after { transform: scaleX(1); }
 
 .tile[data-state='done'] {
   color: var(--good);
@@ -544,22 +538,23 @@ input[type='range']::-moz-range-thumb {
   background: color-mix(in oklab, var(--error-color) 8%, var(--sub-alt-color));
 }
 
-.glyph { position: relative; white-space: pre; }
+.tile[data-wrong] { border-color: var(--error-color); background: var(--error-color); }
+
+.lesson-lines { font-variant-ligatures: none; letter-spacing: 0; }
+.lesson-lines:not([data-code]) .glyph { padding-inline: 0.045em; }
+.lesson-lines:not([data-code]) .glyph[data-space] { padding-inline: 0.16em; }
+
+/* Inline blocks, so the cursor is one clean box of the same height on every key. */
+.glyph { display: inline-block; height: 1.5em; line-height: 1.5em; white-space: pre; border-radius: 5px; }
 .glyph[data-state='next'] { color: var(--sub-color); }
 .glyph[data-state='missed'] { color: var(--error-color); }
 .glyph[data-state='missed'][data-space] { background: color-mix(in oklab, var(--error-color) 22%, transparent); }
 
-.glyph[data-state='now'] {
-  color: var(--bg-color);
-  background: var(--main-color);
-  border-radius: 4px;
-}
+.glyph[data-state='now'] { color: var(--bg-color); background: var(--main-color); }
+.glyph[data-wrong] { background: var(--error-color); }
 
 /* Where the goal speed would be by now. */
-.glyph[data-pace] { box-shadow: inset 0 -0.2em 0 var(--brand); border-radius: 2px; }
-
-/* Restarted by key on each wrong press. */
-.wrong { animation: shake 0.22s var(--ease-out); }
+.glyph[data-pace] { box-shadow: inset 0 -0.18em 0 var(--brand); }
 
 /* ── Course map keycaps ── */
 .cap {

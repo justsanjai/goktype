@@ -112,8 +112,9 @@ export interface Hands {
   dispose(): void;
 }
 
-const STIFFNESS = 430;
-const DAMPING = 38;
+// Critically damped: a finger settles in about 0.15 s and never swings past its key.
+const STIFFNESS = 900;
+const DAMPING = 62;
 const PRESS_MS = 85;
 const ACTIVE_OPACITY = 0.82;
 const IDLE_OPACITY = 0.5;

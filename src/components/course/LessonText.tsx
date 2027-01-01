@@ -1,85 +1,124 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { memo, useMemo } from 'react';
 import type { Run } from '@/lib/course/engine';
-import { layoutText } from '@/lib/course/parts';
+import { layoutText, TILES } from '@/lib/course/parts';
 
 type State = 'done' | 'missed' | 'now' | 'next';
 
-const stateAt = (run: Run, i: number): State =>
-  i === run.pos ? 'now' : i > run.pos ? 'next' : run.missed.has(i) ? 'missed' : 'done';
+interface LineProps {
+  text: string;
+  /** Position of the line's first character. */
+  start: number;
+  /** Cursor position, clamped to the line so that other lines do not redraw on every key. */
+  pos: number;
+  missed: ReadonlySet<number>;
+  /** Marker position inside this line, or -1. */
+  pace: number;
+  wrong: boolean;
+}
+
+const stateAt = (i: number, pos: number, missed: ReadonlySet<number>): State =>
+  i === pos ? 'now' : i > pos ? 'next' : missed.has(i) ? 'missed' : 'done';
+
+const Glyphs: React.FC<LineProps> = memo(function Glyphs({ text, start, pos, missed, pace, wrong }) {
+  return [...text].map((c, i) => {
+    const state = stateAt(start + i, pos, missed);
+    return (
+      <span
+        key={i}
+        className="glyph"
+        data-state={state}
+        data-space={c === ' ' || undefined}
+        data-wrong={(state === 'now' && wrong) || undefined}
+        data-pace={start + i === pace || undefined}
+      >
+        {c === '\n' ? (state === 'now' ? '↵' : ' ') : c}
+      </span>
+    );
+  });
+});
+
+const Tiles: React.FC<LineProps> = ({ text, start, pos, missed, wrong }) => (
+  <div className="flex justify-center gap-1.5 sm:gap-2.5">
+    {/* Short last screens are padded, so every group starts in the same place. */}
+    {[...text.padEnd(TILES, '\0')].map((c, i) =>
+      c === '\0' ? (
+        <span key={i} className="tile invisible" data-space aria-hidden="true" />
+      ) : (
+        <span
+          key={i}
+          className="tile"
+          data-state={stateAt(start + i, pos, missed)}
+          data-space={c === ' ' || undefined}
+          data-wrong={(start + i === pos && wrong) || undefined}
+        >
+          {c === ' ' ? '␣' : c}
+        </span>
+      )
+    )}
+  </div>
+);
 
 interface LessonTextProps {
   tiles: boolean;
   run: Run;
   /** Position of the marker that moves at the goal speed. */
   pace: number | null;
-  /** Counts wrong presses, to replay the shake. */
-  wrong: number;
+  /** The last key was wrong, so the cursor turns red until the right one. */
+  wrong: boolean;
 }
 
-/** What to type: big tiles for key drills, wrapped lines for words, a code block for code. */
+/** What to type: big tiles for key drills, centred lines for words, a code block for code. */
 export const LessonText: React.FC<LessonTextProps> = ({ tiles, run, pace, wrong }) => {
   const isCode = run.text.includes('\n');
-  const ranges = useMemo(() => layoutText(run.text, tiles ? 9 : 42), [run.text, tiles]);
-  const active = Math.max(0, ranges.findIndex(([, end]) => run.pos < end));
-  const at = run.pos >= run.text.length ? ranges.length - 1 : active;
+  const ranges = useMemo(() => layoutText(run.text, tiles ? TILES : 38, !tiles), [run.text, tiles]);
+  const active = ranges.findIndex(([, end]) => run.pos < end);
+  const at = active < 0 ? ranges.length - 1 : active;
+  const line = ([start, end]: [number, number]): LineProps => ({
+    text: run.text.slice(start, end),
+    start,
+    pos: Math.min(end, Math.max(start - 1, run.pos)),
+    missed: run.missed,
+    pace: pace !== null && pace >= start && pace < end ? pace : -1,
+    wrong: wrong && run.pos >= start && run.pos < end,
+  });
 
-  if (tiles) {
-    const [start, end] = ranges[at];
-    // A space at the end of a screen is still typed, so it keeps its tile.
-    return (
-      <div key={start} className="fade-in flex justify-center gap-1.5 sm:gap-3.5 pb-3">
-        {[...run.text.slice(start, end)].map((c, i) => {
-          const state = stateAt(run, start + i);
-          return (
-            <span key={state === 'now' ? `now-${wrong}` : i} className={`tile ${state === 'now' && wrong ? 'wrong' : ''}`} data-state={state}>
-              {c}
-            </span>
-          );
-        })}
-      </div>
-    );
-  }
+  if (tiles) return <Tiles {...line(ranges[at])} />;
 
   const visible = Math.min(ranges.length, isCode ? 4 : 3);
   const offset = Math.min(Math.max(0, at - 1), ranges.length - visible);
-  const cols = Math.max(42, ...ranges.map(([a, b]) => b - a)) + (isCode ? 4 : 0);
+  const cols = Math.max(...ranges.map(([a, b]) => b - a));
+  const lineHeight = isCode ? 1.7 : 2;
   return (
     <div
-      className={`mx-auto max-w-full overflow-hidden font-mono leading-[1.75] [font-variant-ligatures:none] ${
-        isCode ? 'rounded-2xl border border-[var(--line)] bg-[var(--sub-alt-color)] px-4 py-2' : ''
+      className={`lesson-lines mx-auto w-fit max-w-full overflow-hidden font-mono ${
+        isCode ? 'rounded-2xl border border-[var(--line)] bg-[var(--sub-alt-color)] px-5 py-2' : ''
       }`}
-      style={{ fontSize: `min(1.45rem, 3.1dvh, calc((100vw - 4.5rem) / ${cols} / 0.6))`, width: `calc(${cols}ch + ${isCode ? '2.1rem' : '0px'})` }}
+      data-code={isCode || undefined}
+      style={{
+        lineHeight,
+        fontSize: isCode
+          ? `min(1.6rem, 2.7dvh, calc((100vw - 5rem) / ${cols + 4} / 0.61))`
+          : `min(2.1rem, 3.3dvh, calc((100vw - 2.5rem) / ${Math.max(cols, 30)} / 0.74))`,
+      }}
     >
-      <div className="overflow-hidden" style={{ height: `${visible * 1.75}em` }}>
+      <div className="overflow-hidden" style={{ height: `${visible * lineHeight}em` }}>
         <div
-          className="transition-transform duration-300 ease-[var(--ease-out)]"
-          style={{ transform: `translateY(-${offset * 1.75}em)` }}
+          className="transition-transform duration-150 ease-out motion-reduce:transition-none"
+          style={{ transform: `translateY(-${offset * lineHeight}em)` }}
         >
-          {ranges.map(([start, end], line) => (
-            <div key={start} className="flex h-[1.75em]">
+          {ranges.map((range, i) => (
+            <div key={range[0]} className={`flex ${isCode ? '' : 'justify-center'}`} style={{ height: `${lineHeight}em` }}>
               {isCode && (
                 <span className="w-[4ch] shrink-0 select-none text-[var(--sub-color)] opacity-60" aria-hidden="true">
-                  {line + 1}
+                  {i + 1}
                 </span>
               )}
+              {/* Balances the space that ends the line, which would pull the words off centre. */}
+              {!isCode && run.text[range[1] - 1] === ' ' && <span className="glyph" data-space aria-hidden="true">{' '}</span>}
               <span>
-                {[...run.text.slice(start, end)].map((c, i) => {
-                  const state = stateAt(run, start + i);
-                  const now = state === 'now';
-                  return (
-                    <span
-                      key={now ? `now-${wrong}` : i}
-                      className={`glyph ${now && wrong ? 'wrong inline-block leading-[1.4]' : ''}`}
-                      data-state={state}
-                      data-space={c === ' ' || undefined}
-                      data-pace={start + i === pace || undefined}
-                    >
-                      {c === '\n' ? (now ? '↵' : ' ') : c}
-                    </span>
-                  );
-                })}
+                <Glyphs {...line(range)} />
               </span>
             </div>
           ))}
