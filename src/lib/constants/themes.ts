@@ -3,33 +3,28 @@ import { Theme, ThemeId } from '@/types';
 export const THEMES: Theme[] = [
   {
     id: 'daylight',
-    name: 'Goktype',
+    name: 'Light',
     scheme: 'light',
     bg: '#ffffff',
-    mainColor: '#1f4bff',
-    caretColor: '#1f4bff',
-    subColor: '#5e5c52',
+    mainColor: '#1a5cff',
+    caretColor: '#1a5cff',
+    subColor: '#5f6368',
     subAltColor: '#ffffff',
-    textColor: '#17160f',
-    errorColor: '#d3263c',
+    textColor: '#1c1d20',
+    errorColor: '#d5273e',
     errorExtraColor: '#9c1c2d',
-    field: '#ffd21e',
-    fieldInk: '#17160f',
-    fieldKey: '#fffdf4',
   },
   {
     id: 'gok',
-    name: 'Goktype Night',
-    bg: '#141310',
-    mainColor: '#7f9bff',
-    caretColor: '#7f9bff',
-    subColor: '#a19e90',
-    subAltColor: '#211f1a',
-    textColor: '#f4f1e4',
-    errorColor: '#ff6b78',
+    name: 'Dark',
+    bg: '#121316',
+    mainColor: '#8ab0ff',
+    caretColor: '#8ab0ff',
+    subColor: '#a3a7ae',
+    subAltColor: '#26282d',
+    textColor: '#f1f2f4',
+    errorColor: '#ff7583',
     errorExtraColor: '#b53a47',
-    field: '#211f1a',
-    fieldInk: '#ffd21e',
   },
   {
     id: 'serika_dark',
@@ -201,14 +196,17 @@ export const THEMES: Theme[] = [
   },
 ];
 
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
 export const getThemeById = (id: ThemeId): Theme => {
-  return THEMES.find((t) => t.id === id) || THEMES[0];
+  const real = id === 'auto' ? (typeof window !== 'undefined' && matchMedia(DARK_QUERY).matches ? 'gok' : 'daylight') : id;
+  return THEMES.find((t) => t.id === real) || THEMES[0];
 };
 
+/** Calls back when the device switches between light and dark. */
+export const onDeviceTheme = (fn: () => void): void => matchMedia(DARK_QUERY).addEventListener('change', fn);
+
 const THEME_VARS: [keyof Theme, string][] = [
-  ['field', '--field'],
-  ['fieldInk', '--field-ink'],
-  ['fieldKey', '--field-key'],
   ['bg', '--bg-color'],
   ['mainColor', '--main-color'],
   ['caretColor', '--caret-color'],
@@ -219,36 +217,30 @@ const THEME_VARS: [keyof Theme, string][] = [
   ['errorExtraColor', '--error-extra-color'],
 ];
 
-const withField = (t: Theme): Theme => ({
-  field: t.subAltColor,
-  fieldInk: t.textColor,
-  fieldKey: t.field ?? t.subAltColor,
-  ...t,
-});
-
 export const applyThemeToDom = (theme: Theme) => {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  const values = withField(theme);
   for (const [key, cssVar] of THEME_VARS) {
-    root.style.setProperty(cssVar, values[key] as string);
+    root.style.setProperty(cssVar, theme[key] as string);
   }
   root.style.colorScheme = theme.scheme ?? 'dark';
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', values.field!);
+  if (meta) meta.setAttribute('content', theme.bg);
 };
 
 /**
- * Inline script run before first paint (see layout.tsx) so a returning
- * visitor never sees a flash of the default theme.
+ * Inline script run before first paint (see layout.tsx), so nobody sees a flash of the wrong theme.
+ * It also marks a returning learner, whose home page opens on their own progress.
  */
-export const getThemeBootScript = (storageKey: string): string => {
+export const getBootScript = (storageKey: string, progressKey: string): string => {
   const map: Record<string, Record<string, string>> = {};
   for (const t of THEMES) {
-    map[t.id] = Object.fromEntries(THEME_VARS.map(([k, v]) => [v, withField(t)[k] as string]));
+    map[t.id] = Object.fromEntries(THEME_VARS.map(([k, v]) => [v, t[k] as string]));
     map[t.id]['color-scheme'] = t.scheme ?? 'dark';
   }
-  return `(function(){try{var m=${JSON.stringify(map)};var s=JSON.parse(localStorage.getItem(${JSON.stringify(
+  return `(function(){try{var m=${JSON.stringify(map)};var d=document.documentElement;var s=JSON.parse(localStorage.getItem(${JSON.stringify(
     storageKey
-  )})||'{}');var t=m[s.theme];if(!t)return;var r=document.documentElement.style;for(var k in t)r.setProperty(k,t[k]);}catch(e){}})();`;
+  )})||'{}').theme;var t=m[s]||m[matchMedia('${DARK_QUERY}').matches?'gok':'daylight'];for(var k in t)d.style.setProperty(k,t[k]);var c=document.querySelector('meta[name="theme-color"]');if(c)c.content=t['--bg-color'];var p=JSON.parse(localStorage.getItem(${JSON.stringify(
+    progressKey
+  )})||'{}');if(p.planStart||Object.keys(p.lessons||{}).length)d.dataset.returning='';}catch(e){}})();`;
 };

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import confetti from 'canvas-confetti';
-import { ArrowLeft, Hand, Keyboard, RotateCcw } from 'lucide-react';
+import { RotateCcw, X } from 'lucide-react';
 import type { Lesson } from '@/lib/course/curriculum';
 import { isDone, keyStats, press, scoreRuns, startRun, type KeyStat, type Run, type Score } from '@/lib/course/engine';
 import { charName, fingerLabel, strokeFor } from '@/lib/course/keyboard';
@@ -11,8 +11,8 @@ import { fixPart, lessonParts, type Part } from '@/lib/course/parts';
 import { actionAfter, planStepFor, type Action } from '@/lib/course/plan';
 import { progressNow, recordKeys, recordLesson, recordPractice, type CourseProgress } from '@/lib/course/progress';
 import { soundPlayer } from '@/lib/sound/soundPlayer';
-import { updateSettings, useSettings } from '@/lib/storage/useSettings';
-import { NavButton, SettingsButton, SoundButton } from '../Header';
+import { useSettings } from '@/lib/storage/useSettings';
+import { IconButton, SettingsButton } from '../Header';
 import { KeyboardHands, type KeyPress } from './KeyboardHands';
 import { LessonResult } from './LessonResult';
 import { LessonText } from './LessonText';
@@ -25,8 +25,8 @@ const HowTo: React.FC<{ char: string }> = ({ char }) => {
   const stroke = strokeFor(char);
   if (!stroke) return null;
   return (
-    <p className="grid w-56 grid-cols-[3.75rem_auto] items-center gap-3 whitespace-nowrap sm:text-[15px]">
-      <span className="kbd !text-sm justify-self-end">{charName(char)}</span>
+    <p className="grid w-60 grid-cols-[4rem_auto] items-center gap-3 whitespace-nowrap">
+      <span className="kbd justify-self-end !text-[0.95rem]">{charName(char)}</span>
       <span>
         {fingerLabel(stroke.key.finger)}
         {stroke.shift && <strong className="font-semibold"> + {stroke.shift.finger.split('-')[0]} Shift</strong>}
@@ -43,12 +43,12 @@ const StepBar: React.FC<{ parts: Part[]; index: number; done: number }> = ({ par
     aria-valuemin={0}
     aria-valuemax={100}
     aria-valuenow={Math.round(((index + done) / parts.length) * 100)}
-    className="flex h-2.5 w-full max-w-xl gap-1.5"
+    className="flex h-2 w-full max-w-2xl gap-1.5"
   >
     {parts.map((p, i) => (
-      <div key={i} className="overflow-hidden rounded-full bg-[var(--line)]" style={{ flex: `${Math.max(20, p.text.length)} 1 0` }}>
+      <div key={i} className="overflow-hidden rounded-full bg-[var(--surface-strong)]" style={{ flex: `${Math.max(20, p.text.length)} 1 0` }}>
         <div
-          className="h-full rounded-full bg-[var(--text-color)] transition-[width] duration-200"
+          className="h-full rounded-full bg-[var(--main-color)] transition-[width] duration-200"
           style={{ width: `${i < index ? 100 : i > index ? 0 : done * 100}%` }}
         />
       </div>
@@ -176,7 +176,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
     if (!finished || !outcome) return;
     if (settings.soundPack === 'typewriter') soundPlayer.playBell(settings.soundVolume);
     if (outcome.score.stars === 3 || (lesson.kind === 'check' && outcome.score.stars > 0)) {
-      confetti({ particleCount: 90, spread: 75, origin: { y: 0.45 }, colors: ['#17160f', '#1f4bff', '#ffffff'], disableForReducedMotion: true });
+      confetti({ particleCount: 90, spread: 75, origin: { y: 0.45 }, colors: ['#ffd21e', '#1a5cff', '#8ab0ff'], disableForReducedMotion: true });
     }
     // Once per finish: later changes to sound settings should not replay it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -225,6 +225,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
   }, [finished]);
 
   const target = finished ? null : (run.text[run.pos] ?? null);
+  const home = lesson.number ? '/' : '/practice';
   const showKeyboard = settings.lessonKeyboard;
   const showHands = settings.lessonHands;
   const secondsLeft = lesson.seconds ? Math.ceil(lesson.seconds - elapsed / 1000) : 0;
@@ -234,42 +235,17 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
 
   return (
     <main className="flex h-dvh min-h-[30rem] flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[var(--line)] px-2 sm:px-5">
-        <Link
-          href="/"
-          aria-label="Back to all lessons"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[var(--sub-color)] hover:bg-[var(--line)] hover:text-[var(--text-color)]"
-        >
-          <ArrowLeft className="h-5 w-5" />
+      <header className="flex h-16 shrink-0 items-center gap-3 px-3 sm:gap-6 sm:px-5">
+        <Link href={home} aria-label="Leave this lesson" title="Leave" className="icon-btn">
+          <X className="h-5 w-5" />
         </Link>
-        <h1 className="min-w-0 flex-1 truncate text-base font-bold sm:text-lg">
-          {lesson.number > 0 && `${lesson.number}. `}
-          {lesson.title}
-          {lesson.lang && lesson.lang !== lesson.title && (
-            <span className="ml-2 hidden text-[15px] font-normal text-[var(--sub-color)] sm:inline">{lesson.lang}</span>
-          )}
-        </h1>
+        <div className="flex flex-1 justify-center">
+          <StepBar parts={steps} index={step} done={done} />
+        </div>
         <div className="flex items-center">
-          <NavButton label="Restart" onClick={restart}>
-            <RotateCcw className="h-[18px] w-[18px]" />
-          </NavButton>
-          <NavButton
-            label={showKeyboard ? 'Hide keyboard' : 'Show keyboard'}
-            active={showKeyboard}
-            pressed={showKeyboard}
-            onClick={() => updateSettings((p) => ({ ...p, lessonKeyboard: !p.lessonKeyboard }))}
-          >
-            <Keyboard className="h-[18px] w-[18px]" />
-          </NavButton>
-          <NavButton
-            label={showHands ? 'Hide hands' : 'Show hands'}
-            active={showHands}
-            pressed={showHands}
-            onClick={() => updateSettings((p) => ({ ...p, lessonHands: !p.lessonHands }))}
-          >
-            <Hand className="h-[18px] w-[18px]" />
-          </NavButton>
-          <SoundButton />
+          <IconButton label="Start again" onClick={restart}>
+            <RotateCcw className="h-5 w-5" />
+          </IconButton>
           <SettingsButton />
         </div>
       </header>
@@ -294,27 +270,28 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
       {finished && outcome ? (
         <LessonResult lesson={lesson} outcome={outcome} onRepeat={restart} />
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col items-center px-3 sm:px-6" onClick={() => inputRef.current?.focus()}>
+        <div className="flex min-h-0 flex-1 flex-col items-center px-3 pb-3 sm:px-6" onClick={() => inputRef.current?.focus()}>
           {/* Heading, text and hint each keep their place from step to step. */}
           <div className="flex min-h-[11rem] w-full flex-1 flex-col items-center pb-4 pt-4">
-            <div className="flex min-h-[4.25rem] flex-col items-center gap-1 text-center">
+            <div className="flex min-h-[5.5rem] flex-col items-center gap-1 text-center">
+              <h1 className="text-[var(--sub-color)]">
+                {lesson.title}
+                {lesson.lang && lesson.lang !== lesson.title && `, ${lesson.lang}`}
+              </h1>
               {lesson.seconds ? (
-                <p className="text-2xl font-semibold tabular-nums" role="timer">
+                <p className="figure text-3xl tabular-nums" role="timer">
                   0:{String(Math.min(59, secondsLeft)).padStart(2, '0')}
                 </p>
               ) : (
                 steps.length > 1 && (
-                  <p className="text-lg font-bold" aria-live="polite">
-                    <span className="font-normal text-[var(--sub-color)]">
-                      Step {step + 1} of {steps.length}
-                    </span>{' '}
+                  <p className="title-md" aria-live="polite">
                     {part.title}
                   </p>
                 )
               )}
-              <p className="max-w-2xl text-[15px] text-[var(--sub-color)] sm:text-base">
+              <p className="max-w-2xl text-[var(--sub-color)]">
                 {capsLock && target !== target?.toUpperCase() ? (
-                  <strong className="text-[var(--error-color)]">Caps Lock is on. Turn it off to continue.</strong>
+                  <strong className="font-semibold text-[var(--error-color)]">Caps Lock is on. Turn it off to continue.</strong>
                 ) : (
                   (part.tip ?? lesson.tip)
                 )}
@@ -344,10 +321,6 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({ lesson, onRepeat }) 
           )}
         </div>
       )}
-
-      <footer className="flex h-12 shrink-0 items-center justify-center border-t border-[var(--line)] px-6">
-        <StepBar parts={steps} index={step} done={done} />
-      </footer>
     </main>
   );
 };

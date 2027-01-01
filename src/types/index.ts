@@ -9,6 +9,8 @@ export type CaretStyle = 'line' | 'block' | 'underline' | 'box' | 'off';
 export type SoundPack = 'off' | 'mechanical' | 'tactile' | 'thock' | 'typewriter' | 'pop' | 'beep';
 
 export type ThemeId =
+  /** Light or dark, following the device. */
+  | 'auto'
   | 'daylight'
   | 'gok'
   | 'serika_dark'
@@ -39,11 +41,6 @@ export interface Theme {
   textColor: string;
   errorColor: string;
   errorExtraColor: string;
-  /** Large flat colour areas and the text on them. Default to the surface and text colours. */
-  field?: string;
-  fieldInk?: string;
-  /** Keycaps drawn on the field. */
-  fieldKey?: string;
 }
 
 export type FingerName =
@@ -105,6 +102,8 @@ export interface TestResult {
   isPb?: boolean;
 }
 
+export type TextSize = 'small' | 'medium' | 'large';
+
 export type SkinTone = 'light' | 'medium' | 'tan' | 'deep';
 
 export interface UserSettings {
@@ -116,6 +115,10 @@ export interface UserSettings {
   lessonHands: boolean;
   lessonKeyboard: boolean;
   skinTone: SkinTone;
+  /** Size of the text to type in lessons. */
+  textSize: TextSize;
+  /** Minutes of practice to aim for each day. */
+  dailyMinutes: number;
   /** Keyboard and hands below the typing test. */
   testGuide: boolean;
   punctuation: boolean;
@@ -123,17 +126,6 @@ export interface UserSettings {
   quickRestart: 'tab' | 'esc' | 'off';
   confidenceMode: 'off' | 'on' | 'max';
   fontFamily: 'JetBrains Mono' | 'Roboto Mono' | 'Fira Code' | 'Geist Mono';
-}
-
-export interface UserProfile {
-  username: string;
-  bio: string;
-  keyboard: string;
-  avatar: 'crown' | 'terminal' | 'feather' | 'sparkle' | 'ghost' | 'zap' | 'keyboard' | 'award';
-  joinedDate: number;
-  targetWpm: number;
-  targetAccuracy: number;
-  layout: string;
 }
 
 export interface QuoteItem {

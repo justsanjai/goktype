@@ -1,17 +1,16 @@
 import type { Metadata, Viewport } from 'next';
-import { JetBrains_Mono, National_Park } from 'next/font/google';
+import { Google_Sans_Code, Google_Sans_Flex } from 'next/font/google';
 import './globals.css';
-import { getThemeBootScript } from '@/lib/constants/themes';
-import { SETTINGS_KEY } from '@/lib/storage/localStorage';
+import { getBootScript } from '@/lib/constants/themes';
+import { PROGRESS_KEY, SETTINGS_KEY } from '@/lib/storage/keys';
 
-// Cut like the lettering routed into signs, and into the keycaps of older keyboards.
-const display = National_Park({
+const display = Google_Sans_Flex({
   variable: '--font-display-face',
   subsets: ['latin'],
   display: 'swap',
 });
 
-const mono = JetBrains_Mono({
+const mono = Google_Sans_Code({
   variable: '--font-mono-face',
   subsets: ['latin'],
   display: 'swap',
@@ -20,7 +19,7 @@ const mono = JetBrains_Mono({
 const siteUrl = 'https://typing.gokgok.in';
 
 export const viewport: Viewport = {
-  themeColor: '#ffd21e',
+  themeColor: '#ffffff',
   colorScheme: 'light dark',
   width: 'device-width',
   initialScale: 1,
@@ -154,7 +153,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: getThemeBootScript(SETTINGS_KEY) }} />
+        <script dangerouslySetInnerHTML={{ __html: getBootScript(SETTINGS_KEY, PROGRESS_KEY) }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdWebapp) }}

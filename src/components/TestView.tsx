@@ -1,39 +1,31 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { BarChart3, Trophy, User } from 'lucide-react';
-import { Header, NavButton } from '@/components/Header';
 import { ModeSelector } from '@/components/ModeSelector';
-import { TypingArea } from '@/components/TypingArea';
 import { ResultScreen } from '@/components/ResultScreen';
-import { ProfileView } from '@/components/ProfileView';
-import { StatsModal } from '@/components/StatsModal';
-import { LeaderboardModal } from '@/components/LeaderboardModal';
-import { Footer } from '@/components/Footer';
-import { SEOContent } from '@/components/SEOContent';
-import {
-  QuoteLength,
-  TestMode,
-  TestResult,
-  TimeOption,
-  UserProfile,
-  WordOption,
-} from '@/types';
-import {
-  DEFAULT_PROFILE,
-  loadUserProfile,
-  saveUserProfile,
-  saveTestResult,
-} from '@/lib/storage/localStorage';
+import { Shell } from '@/components/Shell';
+import { TypingArea } from '@/components/TypingArea';
+import { saveTestResult } from '@/lib/storage/localStorage';
 import { useSettings } from '@/lib/storage/useSettings';
+import type { QuoteLength, TestMode, TestResult, TimeOption, WordOption } from '@/types';
+
+const ABOUT: [title: string, text: React.ReactNode][] = [
+  [
+    'How speed is worked out',
+    'A word counts as five characters, spaces included. Words a minute is the correct characters divided by five, for each minute of typing. Raw speed counts the wrong ones too.',
+  ],
+  [
+    'Useful keys',
+    <>
+      <span className="kbd">Tab</span> starts a new test and <span className="kbd">Esc</span> resets this one. <span className="kbd">Ctrl</span>{' '}
+      <span className="kbd">⌫</span> deletes a word.
+    </>,
+  ],
+  ['Where results are kept', 'Your results stay in this browser and show up under Progress. There is no account and nothing is uploaded.'],
+];
 
 export function TestView() {
   const settings = useSettings();
-  const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
-  const [activeView, setActiveView] = useState<'test' | 'profile'>('test');
-  const [isClientLoaded, setIsClientLoaded] = useState(false);
-
-  // Test mode
   const [mode, setMode] = useState<TestMode>('time');
   const [timeOption, setTimeOption] = useState<TimeOption>(30);
   const [wordOption, setWordOption] = useState<WordOption>(25);
@@ -46,24 +38,7 @@ export function TestView() {
   const [testKey, setTestKey] = useState(0);
   const [isTyping, setIsTyping] = useState(false);
 
-  // Modals
-  const [isStatsOpen, setIsStatsOpen] = useState(false);
-  const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
-
-  // Load the profile from localStorage after hydration.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- client-only storage read
-    setProfile(loadUserProfile());
-    setIsClientLoaded(true);
-  }, []);
-
-  const handleUpdateProfile = useCallback((updated: UserProfile) => {
-    setProfile(updated);
-    saveUserProfile(updated);
-  }, []);
-
   const handleResetTest = useCallback(() => {
-    setActiveView('test');
     setActiveResult(null);
     setIsTyping(false);
     setTestKey((k) => k + 1);
@@ -105,45 +80,18 @@ export function TestView() {
     };
   }, [isTyping]);
 
-  const openProfile = useCallback(() => {
-    setActiveView('profile');
-    setIsTyping(false);
-    setActiveResult(null);
-  }, []);
-
   const resetWith = <T,>(setter: (v: T) => void) => (v: T) => {
     setter(v);
     handleResetTest();
   };
 
-  const viewKey = activeView === 'profile' ? 'profile' : activeResult ? `result-${activeResult.id}` : 'test';
-
   return (
-    <main className="flex min-h-screen flex-col" data-ready={isClientLoaded}>
+    <Shell>
       <h1 className="sr-only">Typing speed test</h1>
-      <Header>
-        <NavButton label="Personal bests" onClick={() => setIsLeaderboardOpen(true)}>
-          <Trophy className="w-[18px] h-[18px]" />
-        </NavButton>
-        <NavButton label="Statistics" onClick={() => setIsStatsOpen(true)}>
-          <BarChart3 className="w-[18px] h-[18px]" />
-        </NavButton>
-        <NavButton label="Profile" active={activeView === 'profile'} onClick={openProfile}>
-          <User className="w-[18px] h-[18px]" />
-        </NavButton>
-      </Header>
-
-      <div className="wrap flex min-h-[70vh] flex-1 flex-col items-center justify-center py-10">
-        <div key={viewKey} className="w-full flex flex-col items-center view-enter">
-          {activeView === 'profile' ? (
-            <ProfileView
-              profile={profile}
-              onUpdateProfile={handleUpdateProfile}
-              onBackToTest={() => setActiveView('test')}
-            />
-          ) : activeResult ? (
-            <ResultScreen result={activeResult} onNextTest={handleResetTest} onRepeatTest={handleResetTest} />
-          ) : (
+      <div className="wrap flex min-h-[min(40rem,80dvh)] flex-1 flex-col items-center justify-center py-10">
+        {activeResult ? (
+          <ResultScreen key={activeResult.id} result={activeResult} onNextTest={handleResetTest} />
+        ) : (
             <div className="w-full flex flex-col items-center gap-12">
               <ModeSelector
                 mode={mode}
@@ -182,22 +130,19 @@ export function TestView() {
                 onTypingStateChange={handleTypingStateChange}
               />
             </div>
-          )}
-        </div>
+        )}
       </div>
 
-      {activeView === 'test' && !activeResult && (
-        <div className="chrome chrome-down">
-          <SEOContent />
-        </div>
+      {!activeResult && (
+        <section aria-label="About the test" className="chrome wrap grid gap-x-12 gap-y-8 md:grid-cols-3">
+          {ABOUT.map(([title, text]) => (
+            <div key={title}>
+              <h2 className="title-sm">{title}</h2>
+              <p className="mt-1.5 leading-relaxed text-[var(--sub-color)]">{text}</p>
+            </div>
+          ))}
+        </section>
       )}
-
-      <div className="chrome chrome-down">
-        <Footer />
-      </div>
-
-      <StatsModal isOpen={isStatsOpen} onClose={() => setIsStatsOpen(false)} />
-      <LeaderboardModal isOpen={isLeaderboardOpen} onClose={() => setIsLeaderboardOpen(false)} />
-    </main>
+    </Shell>
   );
 }

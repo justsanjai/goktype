@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       'A touch typing course for developers, with animated hands and real code.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#ffd21e',
-    theme_color: '#ffd21e',
+    background_color: '#ffffff',
+    theme_color: '#ffffff',
     icons: [
       {
         src: '/icon-192.png',

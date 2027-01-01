@@ -4,7 +4,7 @@ A free touch typing course for developers. Start with two keys, follow the hands
 
 **[Try it at typing.gokgok.in](https://typing.gokgok.in)**: no account needed, and your progress stays in your browser.
 
-[![The goktype home page: a yellow field with a keyboard and two hands typing a line of code](docs/screenshot.png)](https://typing.gokgok.in)
+[![The goktype home page: a keyboard and two hands typing a line of code](docs/screenshot.png)](https://typing.gokgok.in)
 
 ## The course
 
@@ -24,7 +24,9 @@ A free touch typing course for developers. Start with two keys, follow the hands
 - **Lifelike hands:** 3D hands bend at every joint to put the right fingertip on the next key, and the opposite little finger holds Shift. Choose from four skin tones. You can hide the hands or the keyboard once you no longer need them.
 - **Stars:** one for passing (85% accuracy), two for 95% accuracy, three for also reaching the speed goal. Passing opens the next lesson.
 - **Skip ahead:** choose "Start here" on any stage.
-- **Progress:** a map of the keys you miss, a day streak, and the keys you are slowest on.
+- **Progress:** speed over time, a calendar of practice days, a map of the keys you miss, and the keys you are slowest on.
+- **Search:** press `Ctrl` + `K` (`⌘` + `K` on a Mac) to jump to any lesson, practice round or page.
+- **Backup:** save everything to a file from Settings, and restore it in another browser.
 
 ## The 7-day plan
 
@@ -33,20 +35,20 @@ A daily route towards 60 words a minute, for developers: letters on days 1 to 3,
 The practice rounds are new each time and can be used on their own:
 
 - **Your slow and missed keys:** built from your own accuracy and timing.
-- **Letter pairs**, **keywords and common words**, **symbol combos**, **sentence sprints** and **code sprints:** an amber marker moves a little faster than your last check, for you to stay ahead of.
+- **Letter pairs**, **keywords and common words**, **symbol combos**, **sentence sprints** and **code sprints:** a marker moves a little faster than your last check, for you to stay ahead of.
 
 ## The typing test
 
-Time, words, quotes and zen modes, with WPM, raw WPM, accuracy, consistency, a second-by-second graph, personal bests and JSON export. Keyboard and hands are optional here too.
+Timed tests, word counts, quotes and free typing, with speed, accuracy, steadiness, a second-by-second graph, personal bests and history. Keyboard and hands are optional here too.
 
 | Key | Action |
 | --- | --- |
 | `Tab` | Restart the test |
-| `Esc` | Reset the test, or finish a zen session |
+| `Esc` | Reset the test, or finish free typing |
 | `Ctrl` + `Backspace` | Delete a word |
 | `Tab` or `Enter` on the results screen | Start the next test |
 
-Both share six key sounds and 16 themes, light and dark.
+Both share six key sounds, and light, dark and colour themes that can follow your device.
 
 ## Run it locally
 

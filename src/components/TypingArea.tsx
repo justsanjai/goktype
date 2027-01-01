@@ -576,17 +576,17 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
       />
 
       {/* Live stats */}
-      <div className="w-full flex items-end justify-between mb-5 px-1 h-12 font-mono">
+      <div className="mb-5 flex h-12 w-full items-end justify-between">
         <div className="flex items-baseline gap-5">
           <span
-            className={`text-[2.6rem] leading-none font-bold tabular-nums tracking-tight transition-colors duration-300 ${
-              hasStarted ? 'text-[var(--main-color)]' : 'text-[var(--main-color)]/50'
+            className={`figure text-[2.75rem] tabular-nums transition-colors duration-300 ${
+              hasStarted ? 'text-[var(--main-color)]' : 'text-[var(--sub-color)]'
             }`}
           >
             {counter}
           </span>
           <div
-            className={`flex items-baseline gap-4 text-sm tabular-nums transition-all duration-500 ease-[var(--ease-out)] ${
+            className={`flex items-baseline gap-4 tabular-nums transition-all duration-500 ease-[var(--ease-out)] ${
               hasStarted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
             }`}
           >
@@ -601,7 +601,7 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
           </div>
         </div>
         {mode === 'quote' && quoteSource && (
-          <span className="chrome text-xs text-[var(--sub-color)] italic truncate max-w-[50%]">— {quoteSource}</span>
+          <span className="chrome max-w-[50%] truncate text-sm text-[var(--sub-color)]">{quoteSource}</span>
         )}
       </div>
 
@@ -654,9 +654,9 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
             isFocused ? 'opacity-0 pointer-events-none scale-[0.98]' : 'opacity-100 scale-100'
           }`}
         >
-          <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)]/90 backdrop-blur-xl text-sm text-[var(--text-color)] shadow-2xl">
-            <MousePointerClick className="w-4 h-4 text-[var(--main-color)]" />
-            Click or press any key to focus
+          <div className="flex items-center gap-2.5 rounded-full bg-[var(--surface-strong)] px-5 py-3 font-medium">
+            <MousePointerClick className="h-5 w-5" aria-hidden="true" />
+            Click or press any key to go on
           </div>
         </div>
       </div>
@@ -671,12 +671,9 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
 
       {/* Restart */}
       <div className="chrome chrome-down mt-10 flex flex-col items-center gap-3">
-        <button
-          onClick={() => initTest()}
-          aria-label="Restart test"
-          className="group grid place-items-center w-12 h-12 rounded-2xl text-[var(--sub-color)] hover:text-[var(--text-color)] hover:bg-[var(--surface)] transition-all duration-200 active:scale-90"
-        >
-          <RotateCcw className="w-5 h-5 transition-transform duration-500 ease-[var(--ease-out)] group-hover:-rotate-180" />
+        <button onClick={() => initTest()} className="btn-quiet">
+          <RotateCcw className="h-[18px] w-[18px]" aria-hidden="true" />
+          New text
         </button>
       </div>
     </div>

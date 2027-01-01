@@ -2,9 +2,10 @@
 
 import { useSyncExternalStore } from 'react';
 import type { KeyStat, Score } from './engine.ts';
+import { PROGRESS_KEY } from '../storage/keys.ts';
 import { ALL_CHARS, LESSONS, STAGES, type Lesson } from './curriculum.ts';
 
-const KEY = 'goktype_course_v1';
+const KEY = PROGRESS_KEY;
 
 export interface LessonRecord {
   stars: number;
@@ -236,6 +237,9 @@ export function practiceChars(p: CourseProgress): string {
   const enough = [...learned].filter(isLetter).length >= 12;
   return p.planStart && enough ? [...learned, ' ', '\n'].join('') : ALL_CHARS;
 }
+
+/** Seconds of practice today. */
+export const secondsToday = (p: CourseProgress): number => p.days[dayKey(new Date())] ?? 0;
 
 /** Days practised in a row, ending today or yesterday. */
 export function streak(p: CourseProgress, today = new Date()): number {

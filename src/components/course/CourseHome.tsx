@@ -1,180 +1,146 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { AlignLeft, Code2, Flag, Repeat, Type } from 'lucide-react';
-import { LESSONS, STAGES, type Lesson, type Stage } from '@/lib/course/curriculum';
-import { DAYS, dayAt, nextStep, stepProgress } from '@/lib/course/plan';
+import { ChevronRight, Flame } from 'lucide-react';
+import { LESSONS, STAGES } from '@/lib/course/curriculum';
+import { dayAt, nextStep, stepAction } from '@/lib/course/plan';
 import { GOAL_WPM } from '@/lib/course/practice';
-import { currentLesson, isUnlocked, openStage, starsFor, useProgress, type CourseProgress } from '@/lib/course/progress';
-import { Fold } from '../Fold';
-import { Footer } from '../Footer';
-import { Header } from '../Header';
+import { currentLesson, secondsToday, starsFor, streak, useProgress, weakKeys, type CourseProgress } from '@/lib/course/progress';
+import { useSettings } from '@/lib/storage/useSettings';
+import { Shell } from '../Shell';
+import { Ring } from '../ui/Meter';
+import { CourseBrowser } from './CourseBrowser';
 import { HeroDemo } from './HeroDemo';
-import { Stars } from './Stars';
 
-const ICONS = { drill: Repeat, words: Type, text: AlignLeft, code: Code2, check: Flag, intro: Type };
+/** What a first visit sees. */
+const Intro: React.FC = () => (
+  <section className="wrap pt-12 text-center sm:pt-20">
+    <h1 className="title-xl mx-auto max-w-4xl">Type code without looking down</h1>
+    <p className="lead mx-auto mt-5 max-w-2xl">
+      Start with two keys and follow the hands. {LESSONS.length} short lessons take you from the home row to brackets, operators and real code.
+    </p>
+    <div className="mt-8 flex flex-wrap justify-center gap-3">
+      <Link href={`/lesson/${LESSONS[0].id}`} className="btn-primary btn-lg">
+        Start lesson 1
+      </Link>
+      <Link href="/plan" className="btn-quiet btn-lg">
+        See the 7-day plan
+      </Link>
+    </div>
+    <div className="stage card mx-auto mt-14 overflow-hidden px-4 pt-7 sm:px-12 sm:pt-10">
+      <div className="mx-auto max-w-[54rem] sm:-mb-8">
+        <HeroDemo />
+      </div>
+    </div>
+  </section>
+);
 
-const Legend: React.FC<{ lesson: Lesson }> = ({ lesson }) => {
-  if (lesson.keys[0] === ' ') return <>␣</>;
-  if (lesson.keys[0] === '\n') return <>↵</>;
-  if (lesson.kind === 'intro') return <>{lesson.keys.length > 3 ? '⇧' : lesson.keys.join(' ')}</>;
-  const Icon = ICONS[lesson.kind];
-  return <Icon className="h-6 w-6" strokeWidth={2} />;
-};
+const SmallCard: React.FC<{ title: string; href: string; action: string; children: React.ReactNode }> = ({ title, href, action, children }) => (
+  <Link href={href} className="card row-link group flex flex-col p-6">
+    <h2 className="text-[15px] font-medium text-[var(--sub-color)]">{title}</h2>
+    <div className="mt-2 flex-1">{children}</div>
+    <span className="mt-5 flex items-center gap-0.5 font-medium text-[var(--main-color)]">
+      {action}
+      <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+    </span>
+  </Link>
+);
 
-const LessonCap: React.FC<{ lesson: Lesson; progress: CourseProgress | null; current: boolean }> = ({
-  lesson,
-  progress,
-  current,
-}) => {
-  const stars = starsFor(progress, lesson.id);
-  const unlocked = isUnlocked(progress, lesson);
-  const body = (
-    <>
-      <span className="cap" data-state={current ? 'current' : stars > 0 ? 'done' : unlocked ? 'open' : 'locked'}>
-        <Legend lesson={lesson} />
-      </span>
-      <span className="mt-2.5 block text-balance text-[15px] font-semibold leading-snug">{lesson.title}</span>
-      {stars > 0 && <Stars count={stars} />}
-    </>
-  );
+/** What a returning learner sees: the next lesson, today's practice, and where the plan and their keys stand. */
+const Today: React.FC<{ progress: CourseProgress }> = ({ progress }) => {
+  const { dailyMinutes } = useSettings();
+  const lesson = currentLesson(progress);
+  const stage = STAGES.find((s) => s.id === lesson.stageId)!;
+  const minutes = Math.floor(secondsToday(progress) / 60);
+  const days = streak(progress);
+  const step = progress.planStart ? nextStep(progress) : null;
+  const weak = weakKeys(progress);
+  const last = progress.checks.at(-1);
+
   return (
-    <li>
-      {unlocked ? (
-        <Link href={`/lesson/${lesson.id}`} className="block rounded-xl">
-          {body}
-        </Link>
-      ) : (
-        <div className="text-[var(--sub-color)]" title="Pass the lesson before this one to open it">
-          {body}
-          <span className="sr-only">Locked</span>
-        </div>
-      )}
-    </li>
-  );
-};
-
-const StageRow: React.FC<{ stage: Stage; progress: CourseProgress | null; current: Lesson }> = ({ stage, progress, current }) => {
-  const passed = stage.lessons.filter((l) => starsFor(progress, l.id) > 0).length;
-  const reachable = stage.lessons.some((l) => isUnlocked(progress, l));
-  return (
-    <Fold
-      id={stage.id}
-      title={stage.title}
-      summary={stage.summary}
-      defaultOpen={stage.id === current.stageId}
-      status={
-        <span className="flex w-72 flex-col items-end gap-2">
-          <span className="flex flex-wrap justify-end gap-[3px]" aria-hidden="true">
-            {stage.lessons.map((l) => (
-              <span key={l.id} className="mini" data-state={l.id === current.id ? 'current' : starsFor(progress, l.id) > 0 ? 'done' : undefined} />
-            ))}
-          </span>
-          <span className="text-[15px] font-semibold">
-            {passed} of {stage.lessons.length} passed
-          </span>
-        </span>
-      }
-    >
-      <ol className="grid grid-cols-[repeat(auto-fill,minmax(6.75rem,1fr))] gap-x-4 gap-y-6">
-        {stage.lessons.map((l) => (
-          <LessonCap key={l.id} lesson={l} progress={progress} current={l.id === current.id} />
-        ))}
-      </ol>
-      {progress && !reachable && (
-        <p className="mt-7 flex flex-wrap items-center gap-4">
-          <Link href={`/lesson/${stage.lessons[0].id}`} onClick={() => openStage(stage.id)} className="btn-quiet">
-            Start here
-          </Link>
-          <span className="text-[var(--sub-color)]">Already know the earlier keys? Skip straight to this stage.</span>
-        </p>
-      )}
-    </Fold>
-  );
-};
-
-/** The number row, one key a day. */
-const Week: React.FC<{ progress: CourseProgress | null }> = ({ progress }) => {
-  const next = progress && nextStep(progress);
-  const begun = !!progress?.planStart;
-  return (
-    <section className="wrap py-14 sm:py-20" aria-labelledby="week-title">
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+    <div className="grid gap-4 md:grid-cols-3">
+      <div className="flex flex-col items-start justify-between gap-10 rounded-[28px] bg-[var(--main-soft)] p-7 sm:p-9 md:col-span-2">
         <div>
-          <h2 id="week-title" className="section-title">
-            Seven days towards {GOAL_WPM} words a minute
-          </h2>
-          <p className="mt-3 max-w-2xl text-pretty text-lg text-[var(--sub-color)]">
-            About 45 minutes a day, in order. A one-minute check shows how far you have come.
+          <p className="font-medium text-[var(--main-color)]">
+            Lesson {lesson.number} of {LESSONS.length}, {stage.title.toLowerCase()}
           </p>
+          <h1 className="title-lg mt-2">{lesson.title}</h1>
+          <p className="lead mt-3 max-w-md">{lesson.tip}</p>
         </div>
-        <Link href="/plan" className="btn-primary">
-          {begun && next ? `Open day ${next.day}` : begun ? 'Open your plan' : 'See the plan'}
+        <Link href={`/lesson/${lesson.id}`} className="btn-primary btn-lg">
+          {starsFor(progress, lesson.id) ? 'Practise again' : 'Continue'}
         </Link>
       </div>
-      <ol className="mt-9 grid grid-cols-7 gap-1.5 sm:gap-x-4 sm:gap-y-6 md:grid-cols-4 lg:grid-cols-7">
-        {DAYS.map((day, i) => {
-          const done = !!progress && day.steps.every((_, s) => {
-            const [d, t] = stepProgress(progress, i + 1, s);
-            return d >= t;
-          });
-          return (
-            <li key={day.title}>
-              <span className="cap !h-14 !text-xl md:!h-24 md:!text-3xl" data-state={begun && next?.day === i + 1 ? 'current' : done ? 'done' : 'open'}>
-                {i + 1}
+
+      <div className="card flex flex-col items-center justify-center gap-5 p-7 text-center">
+        <Ring value={minutes / dailyMinutes} label={`${minutes} of ${dailyMinutes} minutes practised today`} size={148}>
+          <span>
+            <span className="figure block text-4xl">{minutes}</span>
+            <span className="mt-1 block text-sm text-[var(--sub-color)]">of {dailyMinutes} min</span>
+          </span>
+        </Ring>
+        <p className="flex items-center gap-1.5 font-medium">
+          <Flame className="h-5 w-5 text-[var(--main-color)]" aria-hidden="true" />
+          {days ? `${days} ${days === 1 ? 'day' : 'days'} in a row` : 'Practise today to start a streak'}
+        </p>
+      </div>
+
+      <SmallCard title={step ? `Plan, day ${step.day}` : '7-day plan'} href={step ? step.href : '/plan'} action={step ? 'Next step' : 'Open the plan'}>
+        <p className="title-sm">{step ? stepAction(progress, step).label : progress.planStart ? 'All seven days done' : `Work towards ${GOAL_WPM} words a minute`}</p>
+        {step && <p className="mt-1 text-[var(--sub-color)]">{dayAt(step.day).title}</p>}
+      </SmallCard>
+
+      <SmallCard title="Slow and missed keys" href="/practice/keys" action="Practise them">
+        {weak.length ? (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {weak.map((k) => (
+              <span key={k} className="cap !h-10 !w-10">
+                {k}
               </span>
-              <span className="mt-3 hidden text-balance font-semibold leading-snug md:block">{dayAt(i + 1).title}</span>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
+            ))}
+          </div>
+        ) : (
+          <p className="title-sm">None right now</p>
+        )}
+      </SmallCard>
+
+      <SmallCard title="One-minute check" href="/practice/check" action={last ? 'Check again' : 'Measure your speed'}>
+        {last ? (
+          <p>
+            <span className="figure text-4xl">{last.wpm}</span>
+            <span className="ml-2 text-[var(--sub-color)]">words a minute, {last.accuracy}% accurate</span>
+          </p>
+        ) : (
+          <p className="title-sm">See where you start from</p>
+        )}
+      </SmallCard>
+    </div>
   );
 };
 
 export const CourseHome: React.FC = () => {
   const progress = useProgress();
-  const lesson = currentLesson(progress);
-  const passed = LESSONS.filter((l) => starsFor(progress, l.id) > 0).length;
+
+  // Set before the first paint by the script in the layout. Kept right after a first lesson, or a reset.
+  const returning = !!progress && (!!progress.planStart || Object.keys(progress.lessons).length > 0);
+  useEffect(() => {
+    if (!progress) return;
+    document.documentElement.toggleAttribute('data-returning', returning);
+  }, [progress, returning]);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <div className="field hero">
-        <Header />
-        <section className="wrap pt-6 sm:pt-8">
-          <h1>
-            Type code without looking down
-          </h1>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-x-12 gap-y-5">
-            <p className="max-w-xl text-lg leading-snug sm:text-xl">
-              Start with two keys and follow the hands. {LESSONS.length} short lessons take you to brackets, operators and real code.
-            </p>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-              <Link href={`/lesson/${lesson.id}`} className="btn-primary !min-h-14 !px-7 !text-lg">
-                {passed ? `Continue: ${lesson.title}` : lesson.number > 1 ? `Start: ${lesson.title}` : 'Start lesson 1'}
-              </Link>
-              <span className="font-semibold">{passed ? `${passed} of ${LESSONS.length} passed` : 'Free, no account'}</span>
-            </div>
-          </div>
-          <div className="mx-auto mt-9 max-w-[64rem] sm:-mb-6">
-            <HeroDemo />
-          </div>
-        </section>
-      </div>
-
-      <main className="flex-1">
-        <Week progress={progress} />
-        <section className="wrap pb-16" aria-labelledby="course-title">
-          <h2 id="course-title" className="section-title mb-7">
-            The course
-          </h2>
-          {STAGES.map((s) => (
-            <StageRow key={s.id} stage={s} progress={progress} current={lesson} />
-          ))}
-        </section>
-      </main>
-      <Footer />
-    </div>
+    <Shell>
+      {/* Both are in the page, and the style sheet shows one: the server cannot know which. */}
+      {(!progress || !returning) && (
+        <div className="first-visit">
+          <Intro />
+        </div>
+      )}
+      {(!progress || returning) && (
+        <div className="returning wrap min-h-[38rem] pt-6 sm:pt-10">{progress && <Today progress={progress} />}</div>
+      )}
+      <CourseBrowser progress={progress} />
+    </Shell>
   );
 };

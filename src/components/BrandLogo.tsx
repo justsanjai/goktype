@@ -4,7 +4,7 @@ import React from 'react';
  * The goktype mark: a "g" on a yellow keycap.
  * `app/icon.svg` holds the same drawing. The other icon files are exported from it.
  */
-export const BrandMark: React.FC<{ className?: string }> = ({ className = 'h-9 w-9' }) => (
+export const BrandMark: React.FC<{ className?: string }> = ({ className = 'h-8 w-8' }) => (
   <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
     <rect width="40" height="40" rx="10" fill="#17160f" />
     <rect x="3.5" y="2" width="33" height="31.5" rx="8" fill="#ffd21e" />
@@ -15,10 +15,9 @@ export const BrandMark: React.FC<{ className?: string }> = ({ className = 'h-9 w
   </svg>
 );
 
-/** `short` leaves out the name on phones, where the header has more buttons. */
-export const BrandLogo: React.FC<{ short?: boolean }> = ({ short = false }) => (
+export const BrandLogo: React.FC = () => (
   <span className="flex select-none items-center gap-2.5">
-    <BrandMark className="h-9 w-9 shrink-0" />
-    <span className={`text-[1.45rem] font-extrabold leading-none tracking-[-0.02em] ${short ? 'hidden sm:inline' : ''}`}>goktype</span>
+    <BrandMark className="h-8 w-8 shrink-0" />
+    <span className="text-xl font-semibold leading-none tracking-[-0.02em]">goktype</span>
   </span>
 );
